@@ -6,6 +6,14 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/claw",
+      "destination": "/claw.html"
+    },
+    {
+      "source": "/claw/",
+      "destination": "/claw.html"
+    },
+    {
       "source": "/admin",
       "destination": "/admin/index.html"
     },

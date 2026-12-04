@@ -1,4 +1,12 @@
-# Latest: eager visible pulls with bounded artwork look-ahead
+# Latest: The Claw free practice demo
+
+Added a standalone `/claw` arcade demo based on the approved cabinet concept: a chrome/cyan machine, 25 transparent-top colored capsules with visible practice cards, draggable gantry and joystick/direction/keyboard controls. The actual capsule under the claw determines a catch or miss. A complete drop, grip, lift, delivery and return sequence leads to a reusable practice-card reveal. Reset, help and muted-by-default synthesized sound are included, with responsive desktop and mobile controls.
+
+This page has no account, wallet, catalog API, payment or inventory integration. Local Three.js rendering stops while idle, offscreen or hidden; density/shadows are capped and refill GPU resources are disposed. Reduced motion, page return and unavailable-graphics fallback are supported. See [CLAW-DEMO.md](CLAW-DEMO.md). Frontend only; no Firebase backend deployment is required.
+
+Validation: model checks, responsive gameplay at 320/390/768/1440px, keyboard/drag/joystick and spatial hit/miss, reveal focus/Escape/reopen, mid-drop reset, one animation loop, idle/hidden/page-return suspension, six-refill GPU allocation stability and unavailable-WebGL fallback passed. Build and static site checks passed 25 pages / 1,355 local references.
+
+# Previous: eager visible pulls with bounded artwork look-ahead
 
 Recent-pull artwork uses an explicit queue: load the visible row before the visitor scrolls to it, warm about two cards ahead/one behind, and cap tile artwork requests at three. Distant images have no source until needed. Decoding completes before the artwork fades in over a static card silhouette. Existing original URLs/browser cache, retry/error handling, card previews and sort/refresh behavior are preserved. Visibility/page-exit cleanup avoids offscreen queue work and stale retry timers. No continuous polling or new image derivatives/services were added.
 
