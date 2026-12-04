@@ -1,36 +1,49 @@
 # The Claw practice demo
 
-Open `/claw` (or `/claw.html`) to test the arcade concept. This standalone page has
-no sign-in requirement, wallet calls, purchases, inventory writes or persistent
-rewards. Cards are illustrative practice artwork bundled with the site.
+Open `/claw` (or `/claw.html`) for a free practice arcade. This standalone page
+has no sign-in requirement, wallet calls, purchases, inventory writes or
+persistent rewards. Cards are illustrative practice artwork bundled with the site.
 
 ## Play
 
-Drag inside the glass, drag the joystick, hold the direction buttons, or use
-arrow keys / WASD to position the claw. Press **Drop Claw** (or Space when the
-machine is focused). A capsule within the claw's reach is lifted and delivered
-to the chute; an empty position produces a miss. Press **Open capsule** to see
-the practice card, then **Back to the machine** to play again. Reset refills the
-machine, including during a drop. Sound starts muted and has its own toggle.
+The cabinet starts with 89 closed gray capsules. Hold **Left** or **Right**, or
+use the left/right arrow keys / A / D, to steer. Press **Drop Claw** (or Space
+when the machine is focused). Its depth carriage approaches the reachable
+capsule in that column, grips it and carries it to the clear prize outlet.
 
-The six capsule colors correspond to the displayed rarity key. Actual capsule
-positions decide catches; there is no hidden rarity or financial reward roll.
-A small sphere solver settles the practice capsules, while the grab follows a
-controlled animated grip. This is a prototype rather than a full rigid-body
-simulation or a production prize economy.
+After the capsule drops into the chute, the same glass display becomes a large
+capsule stage. A gray Common capsule drops in. If the caught capsule has a
+higher rarity, it drops completely out of view, then drops back in with the next
+rarity color. This repeats in order through Uncommon, Rare, Epic, Ultra rare
+and Legendary, stopping at the caught capsule's tier. These steps disclose the
+existing result; they do not reroll or change the item.
+
+Only after the final landing can the user **Tap to open**. The capsule splits
+and shows the practice card. **Back to the machine** returns to the remaining
+pile. Reset refills the machine at any point, including while dropping or
+revealing. Sound starts muted and has its own toggle. The opened counter counts
+a capsule once even if its card is viewed again.
 
 ## Implementation
 
-`src/claw.js` uses a locally bundled, pinned Three.js version. The cabinet and
-responsive controls are in `claw.html` / `claw.css`; capsule layout, collisions
-and targeting are in `src/claw-model.js`. Only these demo files and deployment
-routing/build configuration were added; existing pack openings stay separate.
+`src/claw.js` uses locally bundled Three.js. The cabinet and responsive controls
+are in `claw.html` / `claw.css`; capsule geometry, collision constraints and
+targeting are in `src/claw-model.js`. Practice capsules are simulated spheres;
+the animated grip and carriage use controlled movements, rather than a full
+rigid-body claw simulation.
 
-Rendering stops while idle, offscreen or hidden. Pixel density and shadow maps
-are capped, textures are cached, refill resources are disposed, and timing uses
-one owned animation frame loop with a fixed-step capsule solver. Reduced-motion
-preferences shorten the sequence. Browsers without WebGL show a readable
-fallback instead of an unusable enabled game.
+The packed gray pile uses two reusable InstancedMesh batches, with no card art
+or rarity colors exposed in the cabinet. The pile settles before first paint;
+reset reuses the GPU buffers. A second small scene shares the same renderer and
+canvas for the large rarity capsule, preserving display dimensions. Artwork
+loads only when the final capsule is tapped.
+
+One owned animation clock drives the complete grab and rarity sequence.
+Rendering stops while idle, offscreen or hidden; reduced motion shortens each
+step while preserving the rarity order. Explicit offscreen activation brings
+the stage into view. Reset and page-return behavior are covered by browser
+checks. Browsers without WebGL get a readable fallback and disabled controls.
+Existing pack openings and account flows remain separate.
 
 ## Verify and publish
 
@@ -41,10 +54,14 @@ npm run test:claw
 npm run check:site
 ```
 
-Browser verification requires Chromium with WebGL (the fixture also supports
-SwiftShader). `CHROMIUM_PATH=/usr/bin/chromium` can select a system browser.
-The test is isolated to local fixtures and blocks external/account APIs.
+Browser checks require Chromium with WebGL (the fixture supports SwiftShader).
+`CHROMIUM_PATH=/usr/bin/chromium` selects a system browser. `CLAW_WIDTHS=390`
+runs a focused phone pass. Tests use local fixtures and block external/account
+APIs. Coverage includes four widths, physical catches, only horizontal controls,
+Common and Legendary endpoints, every intermediate exit/re-entry, final tap
+locking, unchanged stage size, no premature artwork loads, resets, focus,
+visibility/page return, offscreen activation, GPU stability and WebGL fallback.
 
-Vercel's normal frontend deployment builds the route from `main`. Firebase
-Hosting also has `/claw` routing if that host is used. No Functions, Firestore
-Rules, indexes, secrets or Firebase data migration are needed for this demo.
+Vercel's normal frontend deployment builds from `main`. Firebase Hosting also
+has `/claw` routing if used. No Functions, Firestore Rules, indexes, secrets or
+Firebase data migration are needed for this demo.

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#080e15">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="description" content="Try The Claw, a free rippr practice game. Move the claw, make your grab and reveal a practice card.">
+  <meta name="description" content="Try The Claw, a free rippr practice game. Move left or right, grab a mystery capsule and discover its rarity before revealing a practice card.">
   <title>The Claw — rippr practice arcade</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="claw.css">
@@ -33,38 +33,33 @@
           <i class="claw-bolt bolt-top-left" aria-hidden="true"></i><i class="claw-bolt bolt-top-right" aria-hidden="true"></i><i class="claw-bolt bolt-bottom-left" aria-hidden="true"></i><i class="claw-bolt bolt-bottom-right" aria-hidden="true"></i>
           <div class="claw-window">
             <div class="claw-window-lights" aria-hidden="true"><i></i><i></i></div>
-            <div id="claw-scene" class="claw-scene" role="group" aria-label="Claw machine. Drag inside to position the claw." aria-busy="true" tabindex="0"><p class="claw-loading" role="status">Loading the machine<span>Getting your capsules ready…</span></p></div>
+            <div id="claw-scene" class="claw-scene" role="group" aria-label="Claw machine. Use left and right controls, then drop the claw." aria-busy="true" tabindex="0"><p class="claw-loading" role="status">Loading the machine<span>Getting your capsules ready…</span></p></div>
             <span class="claw-glass-shine" aria-hidden="true"></span>
+            <div id="claw-prize-view" class="claw-prize-view" hidden>
+              <div class="claw-prize-heading"><p id="claw-prize-eyebrow">YOUR MYSTERY CAPSULE</p><h2 id="claw-prize-title">A little suspense.</h2></div>
+              <button id="claw-open" class="claw-capsule-tap" type="button" aria-label="Tap to open your capsule" hidden disabled><span>Tap to open <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span></button>
+              <p id="claw-prize-copy" class="claw-prize-copy">Let’s see what’s inside.</p>
+            </div>
           </div>
           <div class="claw-control-deck">
-            <div class="claw-joystick-assembly" role="group" aria-label="Move the claw">
-              <button class="claw-direction direction-up" type="button" data-claw-dir="up" aria-label="Move claw away"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 5 8 13H4Z"/></svg></button>
-              <button class="claw-direction direction-left" type="button" data-claw-dir="left" aria-label="Move claw left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 13-8v16Z"/></svg></button>
-              <div id="claw-joystick" class="claw-joystick" tabindex="0" role="group" aria-label="Joystick: drag to steer the claw"><span class="joystick-socket" aria-hidden="true"></span><span id="claw-stick" class="claw-stick" aria-hidden="true"><i class="joystick-stem"></i><i class="joystick-ball"></i></span></div>
-              <button class="claw-direction direction-right" type="button" data-claw-dir="right" aria-label="Move claw right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 12-13 8V4Z"/></svg></button>
-              <button class="claw-direction direction-down" type="button" data-claw-dir="down" aria-label="Move claw closer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-8-13h16Z"/></svg></button>
+            <div class="claw-horizontal-controls" role="group" aria-label="Move the claw left or right">
+              <button class="claw-direction direction-left" type="button" data-claw-dir="left" aria-label="Move claw left" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg><span>LEFT</span></button>
+              <button class="claw-direction direction-right" type="button" data-claw-dir="right" aria-label="Move claw right" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg><span>RIGHT</span></button>
             </div>
-            <p class="claw-deck-help">Drag or use<br>arrow keys<span>W A S D also works</span></p>
-            <button id="claw-drop" class="claw-drop" type="button" disabled><span>DROP<br>CLAW</span></button>
-            <div id="claw-chute" class="claw-chute" aria-label="Prize chute"><span class="claw-chute-title">YOUR GRAB</span><div class="claw-chute-window"><div id="claw-chute-capsule" class="capsule-visual chute-capsule" aria-hidden="true"><i class="capsule-card">✦</i><i class="capsule-lid"></i><i class="capsule-base"></i><i class="capsule-ring"></i></div></div></div>
+            <button id="claw-drop" class="claw-drop" type="button" disabled><span>DROP CLAW</span></button>
+            <div id="claw-chute" class="claw-chute" aria-label="Prize chute"><span class="claw-chute-title">YOUR GRAB</span><div class="claw-chute-window"><div id="claw-chute-capsule" class="capsule-visual chute-capsule" aria-hidden="true"><i class="capsule-lid"></i><i class="capsule-base"></i><i class="capsule-ring"></i></div></div></div>
           </div>
         </div>
-        <div class="claw-machine-status"><p id="claw-status" role="status" aria-live="polite">Move the claw above a capsule, then press Drop Claw.</p><button id="claw-reset" type="button" class="claw-reset" aria-label="Reset the practice machine"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8a7 7 0 1 1 1 7M3 3v5h5"/></svg><span>Reset</span></button></div>
+        <div class="claw-machine-status"><p id="claw-status" role="status" aria-live="polite">Move left or right, then drop the claw.</p><button id="claw-reset" type="button" class="claw-reset" aria-label="Reset the practice machine"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8a7 7 0 1 1 1 7M3 3v5h5"/></svg><span>Reset</span></button></div>
+        <div class="claw-machine-footnote"><p>← → or A / D to move <span>·</span> Space to drop</p><span id="claw-count">0 capsules opened</span></div>
       </section>
-      <aside id="claw-result" class="claw-result" aria-labelledby="claw-result-heading">
-        <h2 id="claw-result-heading">Your capsule</h2>
-        <div id="claw-result-capsule" class="capsule-visual result-capsule is-empty" aria-hidden="true"><i class="capsule-card">✦</i><i class="capsule-lid"></i><i class="capsule-base"></i><i class="capsule-ring"></i></div>
-        <div class="claw-result-copy"><h3 id="claw-result-title">Make your first grab</h3><p id="claw-result-copy">A practice card is waiting inside.</p></div>
-        <button id="claw-open" class="claw-open" type="button" disabled>OPEN CAPSULE</button>
-        <p class="claw-practice-note">Practice cards only<span id="claw-count" aria-label="Capsules grabbed">0 capsules grabbed</span></p>
-      </aside>
       <ul class="claw-rarity-key" aria-label="Capsule rarities"><li style="--rarity:#adbdcf"><i></i><span>Common</span></li><li style="--rarity:#63dcad"><i></i><span>Uncommon</span></li><li style="--rarity:#69b9ff"><i></i><span>Rare</span></li><li style="--rarity:#cf83ff"><i></i><span>Epic</span></li><li style="--rarity:#ff5c63"><i></i><span>Ultra rare</span></li><li style="--rarity:#ffcf70"><i></i><span>Legendary</span></li></ul>
     </div>
-    <ol class="claw-steps" aria-label="How the game works"><li><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M3 16h26M12 7l4-4 4 4M12 25l4 4 4-4M7 12l-4 4 4 4M25 12l4 4-4 4"/></svg><span class="claw-step-number">1</span><span>Move the claw</span></li><li><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v7m-4 0h8v7h-8ZM12 14 5 23l2 7m13-16 7 9-2 7M16 16v9l-3 5m3-5 3 5"/></svg><span class="claw-step-number">2</span><span>Make your grab</span></li><li><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="11" y="4" width="17" height="25" rx="2"/><path d="M8 6 3 8l5 21 3-1"/></svg><span class="claw-step-number">3</span><span>Reveal the card</span></li></ol>
+    <ol class="claw-steps" aria-label="How the game works"><li><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3v26M3 16h26M12 7l4-4 4 4M12 25l4 4 4-4M7 12l-4 4 4 4M25 12l4 4-4 4"/></svg><span class="claw-step-number">1</span><span>Move left or right</span></li><li><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v7m-4 0h8v7h-8ZM12 14 5 23l2 7m13-16 7 9-2 7M16 16v9l-3 5m3-5 3 5"/></svg><span class="claw-step-number">2</span><span>Grab a mystery capsule</span></li><li><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="11" y="4" width="17" height="25" rx="2"/><path d="M8 6 3 8l5 21 3-1"/></svg><span class="claw-step-number">3</span><span>Tap to reveal</span></li></ol>
     <p class="claw-demo-note">A free practice arcade. Demo cards aren’t real prizes and don’t enter your inventory.</p>
     <noscript><p class="claw-noscript">Enable JavaScript to play The Claw.</p></noscript>
   </main>
-  <dialog id="claw-help" class="claw-dialog" aria-labelledby="claw-help-title"><button class="claw-dialog-close" type="button" data-close-help aria-label="Close how to play">×</button><p class="claw-dialog-eyebrow">WELCOME TO THE ARCADE</p><h2 id="claw-help-title">Make your grab.</h2><ol class="claw-help-steps"><li><strong>Find your spot.</strong><span>Drag inside the glass, use the joystick, or press the arrow keys / W A S D. Up moves away; down brings the claw closer.</span></li><li><strong>Drop the claw.</strong><span>Position it above a capsule and press Drop Claw or Space. A well-placed grab carries the capsule to the chute. If you miss, reposition and try again.</span></li><li><strong>Open your capsule.</strong><span>Reveal a practice card, then go back for another grab. Capsule colors show their rarity.</span></li></ol><p class="claw-dialog-note">This is free practice. It doesn’t use your balance or award real cards.</p><button class="claw-open" type="button" data-close-help>LET’S PLAY</button></dialog>
+  <dialog id="claw-help" class="claw-dialog" aria-labelledby="claw-help-title"><button class="claw-dialog-close" type="button" data-close-help aria-label="Close how to play">×</button><p class="claw-dialog-eyebrow">WELCOME TO THE ARCADE</p><h2 id="claw-help-title">Make your grab.</h2><ol class="claw-help-steps"><li><strong>Find your spot.</strong><span>Hold the left or right button to position the claw. You can also use the ← → arrow keys or A / D.</span></li><li><strong>Drop the claw.</strong><span>Press Drop Claw or Space. A successful grab carries a gray mystery capsule into the chute.</span></li><li><strong>Open your capsule.</strong><span>The capsule takes center stage. If its rarity is higher, it drops out and returns in the next color until it reaches its final rarity. Then tap the capsule to reveal your practice card.</span></li></ol><p class="claw-dialog-note">This is free practice. It doesn’t use your balance or award real cards.</p><button class="claw-open" type="button" data-close-help>LET’S PLAY</button></dialog>
   <dialog id="claw-reveal" class="claw-dialog claw-reveal-dialog" aria-labelledby="claw-reveal-name"><button class="claw-dialog-close" type="button" data-close-reveal aria-label="Close practice card">×</button><p class="claw-dialog-eyebrow">YOUR PRACTICE PULL</p><div class="claw-reveal-stage"><img id="claw-reveal-art" src="assets/card-placeholder.svg" alt="Your practice card" width="250" height="350"></div><span id="claw-reveal-rarity" class="claw-reveal-rarity">Practice card</span><h2 id="claw-reveal-name">Your next discovery</h2><p class="claw-dialog-note">A demo collectible. No real card or site credit is awarded.</p><button id="claw-play-again" class="claw-open" type="button">BACK TO THE MACHINE</button></dialog>
 </body>
 </html>

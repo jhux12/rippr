@@ -1,4 +1,12 @@
-# Latest: The Claw free practice demo
+# Latest: gray capsule machine and staged rarity reveal
+
+The Claw now starts with 89 closed gray capsules and only Left, Right and Drop Claw controls. The depth carriage automatically approaches the actual reachable capsule in the selected column. The outlet stays clear for delivery. After the chute drop, the same-size glass display becomes a large capsule scene: Common gray lands first, then each higher rarity exits below the view and re-enters from above until the caught capsule's actual tier is reached. Tap to open stays locked until that final landing, then the capsule splits and reveals the practice card. The result sidebar, joystick, depth controls and direct scene dragging were removed.
+
+Two reusable instanced batches draw the dense neutral pile; artwork only loads after tapping. Both views share one canvas/renderer and the owned animation clock. Reset, reopen, hidden/page return, reduced motion, explicit offscreen activation and graphics fallback preserve the practice-only isolation. See [CLAW-DEMO.md](CLAW-DEMO.md). Frontend only; no Firebase backend command is required.
+
+Validation: model constraints/targeting and browser checks pass at 320/390/768/1440px. Common stops at gray and Legendary visits every tier in order, with actual DOM enter/exit phases and final tap gating verified. Checks cover same-size takeover, lazy art, physical catches, only horizontal controls, reset/focus/reopen, idle/hidden/page-return/offscreen behavior, GPU stability and missing WebGL. Build/static references pass 25 pages / 1,355 local references.
+
+# Previous: The Claw free practice demo
 
 Added a standalone `/claw` arcade demo based on the approved cabinet concept: a chrome/cyan machine, 25 transparent-top colored capsules with visible practice cards, draggable gantry and joystick/direction/keyboard controls. The actual capsule under the claw determines a catch or miss. A complete drop, grip, lift, delivery and return sequence leads to a reusable practice-card reveal. Reset, help and muted-by-default synthesized sound are included, with responsive desktop and mobile controls.
 
