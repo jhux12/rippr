@@ -2,7 +2,8 @@
   'use strict';
   const $ = selector => document.querySelector(selector);
   const client = window.RipprFirebase, model = window.RipprCatalog, odds = window.RipprOdds;
-  const tiers = window.RIPPR_PACKS;
+  // Keep arcade catalogs in this editor without inserting them into vending tiers.
+  const tiers = [...window.RIPPR_PACKS,{id:'claw',name:model.packName('claw'),image:model.packImage('claw'),arcade:true}];
   const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
   const percent = value => (value / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
   const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
@@ -10,9 +11,11 @@
   const packs = new Map(tiers.map(tier => [tier.id, model.defaultPack(tier.id)]));
   const loaded = new Set(), dirty = new Set();
   const priceInputs = new Map();
+  const requestedPack=new URL(location.href).searchParams.get('pack');
+  const initialPack=tiers.some(tier=>tier.id===requestedPack)?requestedPack:'basic';
   let rowsVisible=50,rowsQuery='',rowsPack=null;
   let oddsPreview = null, oddsUndo = null;
-  let selectedPack = 'basic', selectedItem = 'first-light', currentImage, editorDirty = false;
+  let selectedPack = initialPack, selectedItem = 'first-light', currentImage, editorDirty = false;
   let newItem = false, busy = false, ownerUid = null, generation = 0, statusTimer;
   const mobile = matchMedia('(max-width:760px)');
   const pack = () => packs.get(selectedPack);
@@ -91,6 +94,7 @@
       return `<tr data-item="${escape(item.id)}" class="${item.id === selectedItem && !newItem ? 'is-selected' : ''}"><td><div class="card-cell"><img src="${escape(imageURL(item.image))}" alt="" width="47" height="58" loading="lazy"><span>${escape(item.name)}</span></div></td><td><span class="rarity-chip" style="--rarity:${tone}">${escape(item.rarity)}</span></td><td>${money.format(item.valueCents / 100)}</td><td>${percent(item.chanceBps)}%</td><td><button type="button" class="icon-button" aria-label="Edit ${escape(item.name)}" ${busy ? 'disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 4 6 6M4 15l12-12a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1 1-6Z"/></svg></button></td></tr>`;
     }).join('');
     $('#no-items').hidden = visible.length > 0;
+    $('#no-items').textContent=selectedPack==='claw'&&!pack().items.length?'No cards yet. Browse site cards or add an item to build The Claw.':'No cards found.';
     $('#pack-items-count').textContent=`${Math.min(rowsVisible,visible.length)} of ${visible.length} cards shown · ${pack().items.length} / ${model.MAX_PACK_ITEMS.toLocaleString('en-US')} in pack`;
     $('#pack-items-more').hidden=visible.length<=rowsVisible;
     const total = pack().items.reduce((sum, item) => sum + item.chanceBps, 0);
@@ -123,9 +127,18 @@
   $('#item-condition').addEventListener('change',gradingControls);
   function renderPack() {
     clearOddsPreview(); oddsUndo = null; $('#undo-odds').hidden = true;
-    $('#selected-pack-title').firstChild.textContent = `${tiers.find(tier => tier.id === selectedPack).name} pack `;
+    const selectedTier=tiers.find(tier=>tier.id===selectedPack);
+    $('#selected-pack-title').firstChild.textContent = selectedTier.arcade ? 'The Claw ' : `${selectedTier.name} pack `;
+    $('#claw-setup-note').hidden=selectedPack!=='claw';
+    $('#contents-title').textContent=selectedTier.arcade?'Claw cards':'Pack contents';
+    $('#pack-card-unit').textContent=selectedTier.arcade?'1 card per play':'1 card per pack';
+    $('#pack-price-label').textContent=selectedTier.arcade?'Play price':'Pack price';
+    $('#pack-price-help').textContent=selectedTier.arcade?'USD per play. Set a price before enabling The Claw.':'Test USD per pack. Blank uses a core tier default; limited packs need a price to enable.';
+    $('#pack-enabled-heading').textContent=selectedTier.arcade?'Enable The Claw':'Enable pack';
+    $('#pack-enabled-help').textContent=selectedTier.arcade?'Allow one-card plays using this saved pool and its odds.':'Allow openings for this tier.';
+    $('#pack-enabled').setAttribute('aria-label',selectedTier.arcade?'Enable The Claw':'Enable pack');
     $('#pack-enabled').checked = pack().enabled;
-    $('#pack-price').placeholder = tiers.find(tier=>tier.id===selectedPack).limited ? 'Set seasonal price' : 'Tier default';
+    $('#pack-price').placeholder = selectedTier.arcade ? 'Set price per play' : selectedTier.limited ? 'Set seasonal price' : 'Tier default';
     $('#pack-price').value = priceInputs.get(selectedPack) ?? (pack().priceCents == null ? '' : (pack().priceCents / 100).toFixed(2));
     $('#pack-price-error').hidden = true;
     $('#pack-price').removeAttribute('aria-invalid');
@@ -159,9 +172,9 @@
   function stagePrice() {
     const input = $('#pack-price');
     const price = input.value.trim() ? model.decimalToUnits(input.value) : null;
-    if (!model.validPackPrice(price) || (['icy-rush','mythic'].includes(selectedPack) && $('#pack-enabled').checked && price===null)) {
+    if (!model.validPackPrice(price) || (['icy-rush','mythic','claw'].includes(selectedPack) && $('#pack-enabled').checked && price===null)) {
       chooseTab(true);
-      $('#pack-price-error').textContent = ['icy-rush','mythic'].includes(selectedPack) && price===null ? `Set a pack price before enabling ${model.packName(selectedPack)}.` : 'Enter a price from $0 to $1,000,000 with up to two decimal places.';
+      $('#pack-price-error').textContent = ['icy-rush','mythic','claw'].includes(selectedPack) && price===null ? `Set a ${selectedPack==='claw'?'play':'pack'} price before enabling ${model.packName(selectedPack)}.` : 'Enter a price from $0 to $1,000,000 with up to two decimal places.';
       $('#pack-price-error').hidden = false; input.setAttribute('aria-invalid', 'true'); input.focus();
       return false;
     }
@@ -291,7 +304,7 @@
       pack().version = version; pack().source = 'firebase'; dirty.delete(id);
       priceInputs.delete(id);
       $('#pack-price').value = pack().priceCents == null ? '' : (pack().priceCents / 100).toFixed(2);
-      status(`${tiers.find(tier => tier.id === id).name} pack saved. Its contents are now available on the site.`);
+      status(id==='claw'?'The Claw saved. Its price, cards and odds are now available on the site.':`${tiers.find(tier => tier.id === id).name} pack saved. Its contents are now available on the site.`);
       oddsUndo = null; $('#undo-odds').hidden = true;
     } catch (error) { status(errorText(error), true); }
     finally { setBusy(false); renderTiers(); }

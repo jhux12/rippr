@@ -148,9 +148,9 @@
   const actions = header?.querySelector('.nav-actions');
   if (!actions) return;
 
-  // Restore only a known pack after hosted Checkout; never store arbitrary return URLs.
+  // Restore only a known opening after hosted Checkout; never store arbitrary return URLs.
   const packReturnKey='rippr:topup-pack-return:v1',packReturnAge=2*60*60*1000;
-  const packReturnNames={basic:'Basic',plus:'Plus',premium:'Premium',elite:'Elite',ultimate:'Ultimate',mythic:'Mythic','icy-rush':'Icy Rush'};
+  const packReturnNames={basic:'Basic',plus:'Plus',premium:'Premium',elite:'Elite',ultimate:'Ultimate',mythic:'Mythic','icy-rush':'Icy Rush',claw:'The Claw'};
   function clearPackReturn(){try{sessionStorage.removeItem(packReturnKey)}catch{}}
   function cleanPackReturn(){
     let saved;try{const raw=sessionStorage.getItem(packReturnKey);if(!raw)return;saved=JSON.parse(raw)}catch{clearPackReturn();return}
@@ -159,9 +159,9 @@
     if(account?.ready&&(saved.accountUid!==account.user?.uid||saved.mode!==mode))clearPackReturn();
   }
   function savePackReturn(uid){
-    const current=new URL(location.href),packId=current.searchParams.get('pack')||'basic';
-    if(!/^\/opening(?:\.html)?\/?$/i.test(current.pathname)||!Object.hasOwn(packReturnNames,packId)){clearPackReturn();return}
-    try{sessionStorage.setItem(packReturnKey,JSON.stringify({packId,quantity:/^[1-5]$/.test(current.searchParams.get('quantity')||'')?Number(current.searchParams.get('quantity')):1,accountUid:uid,mode:window.RIPPR_ACCOUNT?.mode==='live'?'live':'test',createdAtMs:Date.now()}))}catch{}
+    const current=new URL(location.href),isClaw=/^\/claw(?:\.html)?\/?$/i.test(current.pathname),packId=isClaw?'claw':current.searchParams.get('pack')||'basic';
+    if((!isClaw&&!/^\/opening(?:\.html)?\/?$/i.test(current.pathname))||!Object.hasOwn(packReturnNames,packId)){clearPackReturn();return}
+    try{sessionStorage.setItem(packReturnKey,JSON.stringify({packId,quantity:packId!=='claw'&&/^[1-5]$/.test(current.searchParams.get('quantity')||'')?Number(current.searchParams.get('quantity')):1,accountUid:uid,mode:window.RIPPR_ACCOUNT?.mode==='live'?'live':'test',createdAtMs:Date.now()}))}catch{}
   }
   document.addEventListener('rippr:authchange',cleanPackReturn);document.addEventListener('rippr:runtimechange',cleanPackReturn);cleanPackReturn();
 

@@ -1,4 +1,14 @@
-# Latest: lighter claw pile with interactive capsules
+# Latest: configured Claw openings with real account inventory
+
+The Claw now has a separate disabled/unpriced/empty catalog in Admin → Packs, accessible at `/admin?pack=claw`. It reuses the site-card picker, uploads, grades, per-pack rarities, price, odds and EV tools. The core vending tiers and existing saved pack settings are unchanged. Paid play uses the existing server purchase transaction: one configured card, one wallet debit, inventory saved before animation, shared safeguards/promotions, and one public pull. Claw source previews link back to `/claw`.
+
+The page shows price and cards/odds before payment, uses the standard wallet/top-up flow, and reveals the server-selected card with value/condition and keep/sell actions. Positioning/mixing is disclosed as animation rather than an odds-changing skill. Gray capsules, tap mixing and the same-size rarity drop sequence remain; all seven actual site rarities are supported. Unconfigured/disabled/unsigned/underfunded states cannot start purchases. No demo results substitute for errors.
+
+Durable per-account/mode operation IDs freeze the authorized request through timeouts and reloads. Unknown payments block new plays; explicit recovery reuses the original operation. Policy gates preserve uncertain intents until the server verifies a receipt or confirms no opening committed. Reset after an award presents the same card; no repeated debit. Keep does not add a duplicate. Sell retries verify the same operation even if inventory already reports sold. Imported artwork uses the bounded recovery loader.
+
+Validation passed: recovery controller13, server transactions8, catalog13, existing domain suites and targeted account/eligibility/live regressions; paid/admin browsers320/390/1440, source previews390/1440, Claw+existing pack top-up return320/390/1440. Build/site checks pass25pages/1397references. Rules cases added; emulator download unavailable here. Backend activation still requires `functions:ripprAccount,functions:ripprMuseum,firestore:rules` deployment. See [CLAW-PACK.md](CLAW-PACK.md) for the Cloud Shell command and setup steps. No production catalog, price, wallet, payment or inventory was changed during implementation/testing.
+
+# Previous: lighter claw pile with interactive capsules
 
 Reduced the Claw practice machine from 89 to 35 closed gray capsules. Clicking or tapping a visible ball gives it a bounded bounce/roll and can move its neighbors. Native vertical swipes scroll, and blank taps, drags, long presses, canceled or secondary pointers do not mix the pile. M on the focused machine provides a keyboard equivalent. The actual deck still has only Left, Right and Drop Claw. A moving grab target is tracked vertically, with a reach check to avoid snapping a falling ball into the claw.
 

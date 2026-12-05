@@ -25,7 +25,7 @@ test('each fixed tier has independent valid defaults', () => {
   const basic = defaultPack('basic'), plus = defaultPack('plus');
   basic.items[0].name = 'Changed';
   assert.notEqual(basic.items[0].name, plus.items[0].name);
-  for (const id of PACK_IDS) assert.deepEqual(validateItems(defaultPack(id).items), []);
+  for (const id of PACK_IDS.filter(id=>id!=='claw')) assert.deepEqual(validateItems(defaultPack(id).items), []);
   assert.throws(() => defaultPack('new-tier'));
 });
 test('decimal values use integer cents and basis points without rounding input', () => {
@@ -117,4 +117,17 @@ test('Mythic uses its artwork and remains unavailable until configured', async (
   assert.equal(pack.enabled,false);
   assert.equal(pack.priceCents,null);
   assert.deepEqual(validateItems(pack.items),[]);
+});
+
+test('The Claw has a dedicated empty, unpriced catalog until configured and never becomes a vending tier',async()=>{
+  const {packName,packImage}=await import('../src/catalog-model.js');
+  const {readFile}=await import('node:fs/promises'),{runInNewContext}=await import('node:vm');
+  assert(PACK_IDS.includes('claw'));assert.equal(packName('claw'),'The Claw');assert.equal(packImage('claw'),'assets/packs/claw.svg');
+  assert.deepEqual(defaultPack('claw'),{items:[],enabled:false,priceCents:null,version:0,source:'default'});
+  const first=defaultPack('claw');first.items.push(defaultPack('basic').items[0]);assert.deepEqual(defaultPack('claw').items,[]);
+  assert.throws(()=>drawItem(defaultPack('claw').items,0),'An unconfigured game never awards seeded demo cards');
+  const saved=readStoredPack({items:defaultPack('basic').items,enabled:true,priceCents:500,version:1});
+  assert.equal(saved.priceCents,500);assert.equal(saved.items.length,5);assert.equal(drawItem(saved.items,0).id,'solar-flare');
+  const context={window:{}};runInNewContext(await readFile(new URL('../packs.js',import.meta.url),'utf8'),context);
+  assert(!context.window.RIPPR_PACKS.some(pack=>pack.id==='claw'),'Claw administration does not insert the arcade into the core/limited vending machine');
 });

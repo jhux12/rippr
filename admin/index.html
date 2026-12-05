@@ -58,12 +58,13 @@
           <div class="pack-tabs" role="tablist" aria-label="Pack settings"><button id="contents-tab" role="tab" aria-controls="contents-panel" aria-selected="true" tabindex="0" type="button">Contents</button><button id="pack-settings-tab" role="tab" aria-controls="pack-settings-panel" aria-selected="false" tabindex="-1" type="button">Settings</button></div>
           <div class="toolbar-actions"><button id="browse-site-cards" class="button secondary" type="button">Browse site cards</button><button id="add-item" class="button secondary" type="button"><span aria-hidden="true">＋</span> Add item</button><button id="save-pack" class="button primary" type="button" disabled>Save changes</button></div>
         </div>
+        <p id="claw-setup-note" class="claw-setup-note" hidden>The Claw awards one card per play. Add cards, set their odds to total 100%, and choose a play price in Settings before enabling it. <a href="/claw.html" target="_blank" rel="noopener noreferrer">View The Claw ↗</a></p>
         <section id="contents-panel" class="contents-layout" role="tabpanel" aria-labelledby="contents-tab">
           <section class="panel contents-panel" aria-labelledby="contents-title">
             <div class="panel-heading"><h2 id="contents-title">Pack contents</h2><label class="search-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><input id="card-search" type="search" placeholder="Search cards…" aria-label="Search pack cards"></label></div>
             <div class="table-scroll"><table class="items-table"><thead><tr><th scope="col">Card</th><th scope="col">Rarity</th><th scope="col">Value</th><th scope="col">Chance</th><th scope="col"><span class="sr-only">Edit item</span></th></tr></thead><tbody id="item-rows"></tbody></table></div>
             <p class="empty-state" id="no-items" hidden>No cards found.</p><div class="pack-card-count"><span id="pack-items-count"></span><button id="pack-items-more" class="button secondary" type="button" hidden>Show 50 more cards</button></div>
-            <div class="contents-footer"><span class="count-pill">1 card per pack</span><span class="odds-total" id="odds-total"></span></div>
+            <div class="contents-footer"><span id="pack-card-unit" class="count-pill">1 card per pack</span><span class="odds-total" id="odds-total"></span></div>
             <details class="odds-calculator" id="odds-calculator">
               <summary><span>Auto odds <span aria-hidden="true">⌄</span></span><span id="current-pack-ev">EV —</span></summary>
               <div class="odds-calculator-body">
@@ -105,8 +106,8 @@
         </section>
         <section id="pack-settings-panel" class="panel pack-settings-panel" role="tabpanel" aria-labelledby="pack-settings-tab" hidden>
           <h2>Pack settings</h2>
-          <div class="setting-row setting-price-row"><div><label for="pack-price">Pack price</label><p>Test USD per pack. Blank uses a core tier default; limited packs need a price to enable.</p></div><div class="pack-price-field"><div class="input-unit"><span>$</span><input id="pack-price" type="text" inputmode="decimal" placeholder="Tier default" autocomplete="off" aria-describedby="pack-price-error"></div><p id="pack-price-error" class="form-error" role="alert" hidden></p></div></div>
-          <div class="setting-row"><div><h3>Enable pack</h3><p>Allow openings for this tier.</p></div><label class="toggle-label"><input id="pack-enabled" type="checkbox" role="switch" aria-label="Enable pack"><span class="toggle-track" aria-hidden="true"></span></label></div>
+          <div class="setting-row setting-price-row"><div><label id="pack-price-label" for="pack-price">Pack price</label><p id="pack-price-help">Test USD per pack. Blank uses a core tier default; limited packs need a price to enable.</p></div><div class="pack-price-field"><div class="input-unit"><span>$</span><input id="pack-price" type="text" inputmode="decimal" placeholder="Tier default" autocomplete="off" aria-describedby="pack-price-error"></div><p id="pack-price-error" class="form-error" role="alert" hidden></p></div></div>
+          <div class="setting-row"><div><h3 id="pack-enabled-heading">Enable pack</h3><p id="pack-enabled-help">Allow openings for this tier.</p></div><label class="toggle-label"><input id="pack-enabled" type="checkbox" role="switch" aria-label="Enable pack"><span class="toggle-track" aria-hidden="true"></span></label></div>
           <div class="setting-row"><h3>Cards per pack</h3><span class="count-pill">1</span></div>
         </section>
       </section>

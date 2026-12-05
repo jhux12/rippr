@@ -1,3 +1,4 @@
+if(new URLSearchParams(location.search).get('pack')==='claw')location.replace('/claw');
 const $=s=>document.querySelector(s);
 const conditionBadge=card=>`<span class="condition-badge">${window.RipprCatalog.conditionLabel(card)}</span>`;
 const packCatalog=typeof window!=='undefined'&&Array.isArray(window.RIPPR_PACKS)?window.RIPPR_PACKS:[];

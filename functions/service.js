@@ -174,29 +174,34 @@ export function accountService(db, { freeTopups = () => true, now = () => Date.n
         result = { balanceCents:patch.balanceCents };
         activity = { type:'topup', label:'Free test top-up', amountCents:cents };
       } else if (action === 'purchase' || action==='openInventoryPack') {
-        if (!PACK_IDS.includes(data.packId) || !Number.isInteger(data.quantity) || data.quantity < 1 || data.quantity > 5) fail('invalid-argument','Choose a pack and a quantity from 1 to 5.');
+        // The operation receipt was checked above; mark definite Claw rejections only after that read.
+        const rejectOpening=(code,message)=>{throw new HttpsError(code,message,data.packId==='claw'?{reason:'claw-no-opening',noOpeningCommitted:true}:undefined)};
+        if (!PACK_IDS.includes(data.packId) || !Number.isInteger(data.quantity) || data.quantity < 1 || data.quantity > 5) rejectOpening('invalid-argument','Choose a pack and a quantity from 1 to 5.');
+        // Each claw play is one server-selected card. A browser cannot turn one
+        // play into a batch or choose the result from its visual capsule state.
+        if(data.packId==='claw'&&data.quantity!==1)rejectOpening('invalid-argument','Play The Claw one card at a time.');
         let ownedRef;
         if(action==='openInventoryPack'){
-          if(data.quantity!==1||typeof data.inventoryPackId!=='string'||!/^[a-zA-Z0-9-]{16,80}$/.test(data.inventoryPackId))fail('invalid-argument','Choose one inventory pack.');
+          if(data.quantity!==1||typeof data.inventoryPackId!=='string'||!/^[a-zA-Z0-9-]{16,80}$/.test(data.inventoryPackId))rejectOpening('invalid-argument','Choose one inventory pack.');
           ownedRef=account.collection('packs').doc(data.inventoryPackId);
           const owned=await tx.get(ownedRef);
-          if(!owned.exists||owned.data().status!=='available'||owned.data().packId!==data.packId)fail('failed-precondition','This inventory pack is unavailable or already opened. View your items for its saved card.');
+          if(!owned.exists||owned.data().status!=='available'||owned.data().packId!==data.packId)rejectOpening('failed-precondition','This inventory pack is unavailable or already opened. View your items for its saved card.');
         }
         const saved = await tx.get(db.doc(`packContents/${data.packId}`));
         // Unconfigured pack defaults are illustrative, not a replacement for a removed
         // catalog. Keep an earned pack intact until its catalog is restored.
-        if(!saved.exists)fail('failed-precondition','This pack needs its saved catalog restored before it can open.');
+        if(!saved.exists)rejectOpening('failed-precondition','This pack needs its saved catalog restored before it can open.');
         let pack;
         try { pack = readStoredPack(saved.data()); }
-        catch { fail('failed-precondition','This pack needs its catalog corrected before it can open.'); }
+        catch { rejectOpening('failed-precondition','This pack needs its catalog corrected before it can open.'); }
         // Ending sales does not revoke a pack already owned by this account.
-        if (action==='purchase'&&!pack.enabled) fail('failed-precondition','This pack is currently unavailable.');
+        if (action==='purchase'&&!pack.enabled) rejectOpening('failed-precondition','This pack is currently unavailable.');
         const price = pack.priceCents ?? DEFAULT_PRICES[data.packId];
-        if (action==='purchase'&&(!Number.isSafeInteger(price) || price < 0)) fail('failed-precondition','This pack needs a price configured before it can open.');
+        if (action==='purchase'&&(!Number.isSafeInteger(price) || price < 0)) rejectOpening('failed-precondition','This pack needs a price configured before it can open.');
         // User sees and authorizes this exact price; a changed admin price requires a new click.
-        if ((action==='purchase'&&price !== data.expectedPriceCents) || pack.version !== data.expectedVersion) fail('failed-precondition','The pack price or contents changed. Reload the page before opening.');
+        if ((action==='purchase'&&price !== data.expectedPriceCents) || pack.version !== data.expectedVersion) rejectOpening('failed-precondition','The pack price or contents changed. Reload the page before opening.');
         const total = ownedRef ? 0 : price * data.quantity;
-        if (wallet.balanceCents < total) fail('resource-exhausted','Not enough balance. Top up to continue.');
+        if (wallet.balanceCents < total) rejectOpening('resource-exhausted','Not enough balance. Top up to continue.');
         const eligibleUnits=ownedRef?0:readCredits(wallet).purchasedCents-calculateCredits(wallet,[{spend:total}]).buckets.purchasedCents;
         const referrals=action==='purchase'&&wallet.referrerUid&&!wallet.referralAwarded?await readReferralConfig(tx,db):null;
         const referralSpend=(wallet.referralPurchasedSpendCents||0)+eligibleUnits;
@@ -226,7 +231,7 @@ export function accountService(db, { freeTopups = () => true, now = () => Date.n
         for (const card of cards) tx.create(account.collection('items').doc(card.id), { ...card, wonAt:stamp() });
         stageRecentPulls(tx,db,{uid,operationId,cards,atMs:now(),mode});
         result = { cards, balanceCents:patch.balanceCents, totalCents:total };
-        activity = { type:'purchase', label:`${ownedRef?'Opened reward pack · ': 'Opened '}${data.quantity} ${data.packId} pack${data.quantity===1?'':'s'}`, amountCents:-total };
+        activity = { type:'purchase', label:data.packId==='claw'?(ownedRef?'Opened reward · The Claw':'Played The Claw'):`${ownedRef?'Opened reward pack · ': 'Opened '}${data.quantity} ${data.packId} pack${data.quantity===1?'':'s'}`, amountCents:-total };
       } else if (action === 'sell' || action === 'ship') {
         const ids = data.itemIds;
         if (!Array.isArray(ids) || ids.length < 1 || ids.length > 50 || new Set(ids).size !== ids.length || ids.some(id=>typeof id !== 'string' || !/^[a-zA-Z0-9-]{16,90}$/.test(id))) fail('invalid-argument','Select between 1 and 50 items.');

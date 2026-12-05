@@ -4,6 +4,10 @@
  const section=document.querySelector('#recent-pulls');if(!section)return;
  const track=section.querySelector('#recent-pulls-track'),status=section.querySelector('#recent-pulls-status'),retry=section.querySelector('#recent-pulls-retry'),controls=section.querySelector('.recent-pulls-controls'),previous=section.querySelector('#recent-pulls-prev'),next=section.querySelector('#recent-pulls-next'),modeBadge=section.querySelector('#recent-pulls-mode');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),packs=new Map((window.RIPPR_PACKS||[]).map(pack=>[pack.id,pack])),rarities=new Map((window.RipprCatalog?.RARITIES||[]).map(rarity=>[rarity.name,rarity.color]));
+ // The Claw has a saved pack catalog, but is separate from the home vending tiers.
+ if(window.RipprCatalog?.PACK_IDS?.includes('claw')&&typeof window.RipprCatalog.packImage==='function')packs.set('claw',{id:'claw',name:'The Claw',image:window.RipprCatalog.packImage('claw')});
+ const sourceURL=pack=>pack.id==='claw'?'/claw':'opening.html?pack='+encodeURIComponent(pack.id);
+ const sourceName=pack=>pack.id==='claw'?pack.name:pack.name+' pack';
  const windowMs=7*24*60*60*1000,asset=path=>window.RIPPR_ASSET_URLS?.[path]||path;
  const sortButtons=[...section.querySelectorAll('[data-pull-sort]')],refresh=section.querySelector('#recent-pulls-refresh'),description=section.querySelector('#recent-pulls-description'),dialog=section.querySelector('#recent-pull-preview');
  const money=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
@@ -57,7 +61,7 @@
   dialog.querySelector('.recent-pull-badges').replaceWith(badges(item));
   dialog.querySelector('.pull-preview-value').textContent=money.format(item.valueCents/100)+' card value';
   dialog.querySelector('.pull-preview-time').textContent='Pulled '+ago(item)+' · Value recorded when pulled';
-  const link=dialog.querySelector('.pull-preview-pack');link.href='opening.html?pack='+encodeURIComponent(pack.id);link.querySelector('img').src=asset(pack.image);link.querySelector('span').textContent='View '+pack.name+' pack';
+  const link=dialog.querySelector('.pull-preview-pack');link.href=sourceURL(pack);link.querySelector('img').src=asset(pack.image);link.querySelector('span').textContent='View '+sourceName(pack);
   dialog.showModal();
  }
  dialog.querySelector('.pull-preview-close').addEventListener('click',closePreview);
@@ -83,7 +87,7 @@
    else{image.addEventListener('error',failedArt,{once:true});image.addEventListener('load',loadedArt,{once:true});if(image.complete&&image.naturalWidth)void loadedArt()}
   };art.append(image);
   const copy=document.createElement('div');copy.className='recent-pull-copy';const name=document.createElement('h3');name.textContent=item.name;name.title=item.name;
-  const source=document.createElement('a');source.className='recent-pull-source';source.href='opening.html?pack='+encodeURIComponent(pack.id);source.setAttribute('aria-label','View '+pack.name+' pack, source of '+item.name);source.textContent='From '+pack.name;const arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');arrow.setAttribute('viewBox','0 0 16 16');arrow.setAttribute('aria-hidden','true');arrow.setAttribute('focusable','false');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M4 12 12 4M4 4h8v8');arrow.append(path);source.append(arrow);const detail=document.createElement('div');detail.className='recent-pull-detail';const value=document.createElement('strong');value.textContent=money.format(item.valueCents/100);value.title='Card value recorded when pulled';const time=document.createElement('time');time.dateTime=new Date(item.pulledAtMs).toISOString();time.title=new Date(item.pulledAtMs).toLocaleString();time.textContent=ago(item);detail.append(value,time);
+  const source=document.createElement('a');source.className='recent-pull-source';source.href=sourceURL(pack);source.setAttribute('aria-label','View '+sourceName(pack)+', source of '+item.name);source.textContent='From '+pack.name;const arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');arrow.setAttribute('viewBox','0 0 16 16');arrow.setAttribute('aria-hidden','true');arrow.setAttribute('focusable','false');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M4 12 12 4M4 4h8v8');arrow.append(path);source.append(arrow);const detail=document.createElement('div');detail.className='recent-pull-detail';const value=document.createElement('strong');value.textContent=money.format(item.valueCents/100);value.title='Card value recorded when pulled';const time=document.createElement('time');time.dateTime=new Date(item.pulledAtMs).toISOString();time.title=new Date(item.pulledAtMs).toLocaleString();time.textContent=ago(item);detail.append(value,time);
   copy.append(name,badges(item),detail);inspect.append(art,copy);surface.append(inspect,source);row.append(surface);return row;
  }
  function measure(){

@@ -5,6 +5,7 @@ export const TIERS=[
  {name:'Rare',color:'#69b9ff',card:'Moonstone',image:'assets/grail-moonstone.svg'},
  {name:'Epic',color:'#cf83ff',card:'Wild Bloom',image:'assets/claw/wild-bloom.svg'},
  {name:'Ultra rare',color:'#ff5c63',card:'Solar Flare',image:'assets/claw/solar-flare.svg'},
+ {name:'Special rare',color:'#ecb6df',card:'First Light',image:'assets/grail-first-light.svg'},
  {name:'Legendary',color:'#ffcf70',card:'First Light',image:'assets/grail-first-light.svg'}
 ];
 export const BOUNDS={x:2.88,z:1.72};

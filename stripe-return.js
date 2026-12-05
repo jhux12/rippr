@@ -1,8 +1,8 @@
-/* Returning to a pack is a navigation choice; it never opens or purchases one. */
+/* Returning to an opening is a navigation choice; it never opens or purchases one. */
 (()=>{
  const link=document.querySelector('.payment-result-actions .payment-primary');if(!link)return;
  const key='rippr:topup-pack-return:v1',maxAge=2*60*60*1000;
- const names={basic:'Basic',plus:'Plus',premium:'Premium',elite:'Elite',ultimate:'Ultimate',mythic:'Mythic','icy-rush':'Icy Rush'};
+ const names={basic:'Basic',plus:'Plus',premium:'Premium',elite:'Elite',ultimate:'Ultimate',mythic:'Mythic','icy-rush':'Icy Rush',claw:'The Claw'};
  const clear=()=>{try{sessionStorage.removeItem(key)}catch{}};
  function sync(){
   link.href='index.html#packs';link.textContent='Explore packs';
@@ -11,7 +11,7 @@
   const account=window.RIPPR_ACCOUNT,mode=window.RIPPR_RUNTIME?.mode||account?.mode;
   if(!account?.ready)return;
   if(!account.user||saved.accountUid!==account.user.uid||saved.mode!==mode){clear();return}
-  link.href='opening.html?pack='+encodeURIComponent(saved.packId)+(Number.isInteger(saved.quantity)&&saved.quantity>=2&&saved.quantity<=5?'&quantity='+saved.quantity:'');link.textContent=(document.body.dataset.paymentResult==='canceled'?'Back to ':'Continue to ')+names[saved.packId];
+  link.href=saved.packId==='claw'?'/claw':'opening.html?pack='+encodeURIComponent(saved.packId)+(Number.isInteger(saved.quantity)&&saved.quantity>=2&&saved.quantity<=5?'&quantity='+saved.quantity:'');link.textContent=(document.body.dataset.paymentResult==='canceled'?'Back to ':'Continue to ')+names[saved.packId];
  }
  link.addEventListener('click',clear);
  for(const event of ['rippr:authchange','rippr:walletchange','rippr:runtimechange'])document.addEventListener(event,sync);

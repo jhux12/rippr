@@ -86,6 +86,16 @@ test('owner can set or clear a price, while invalid or unauthorized prices fail'
   for (const priceCents of [-1,1.5,'4.99',100000001]) await assertFails(setDoc(doc(db,'packContents/premium'),{...payload(),priceCents}));
   await assertFails(setDoc(doc(context('+12025550123').firestore(),'packContents/ultimate'),{...payload('member'),priceCents:499}));
 });
+test('Claw catalog is public, owner versioned, and cannot enable without its own price and cards',async()=>{
+  const db=context(OWNER_PHONE).firestore(),target=doc(db,'packContents/claw');
+  await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(),'packContents/claw')));
+  await assertFails(setDoc(doc(context('+12025550123').firestore(),'packContents/claw'),{...payload('member'),priceCents:500}));
+  await assertFails(setDoc(target,{...payload(),priceCents:null}));
+  await assertFails(setDoc(target,{...payload(),priceCents:500,items:[]}));
+  await assertSucceeds(setDoc(target,{...payload(),enabled:false,priceCents:null}));
+  await assertSucceeds(setDoc(target,{...payload('owner',2),priceCents:500}));
+  await assertFails(setDoc(target,{...payload('owner',3),priceCents:null}));
+});
 test('verified phone owner can upload card images and visitors can read them', async () => {
   const bytes = new Uint8Array([137,80,78,71]);
   await assertSucceeds(uploadBytes(ref(context(OWNER_PHONE).storage(),'card-images/owner-test.png'),bytes,{contentType:'image/png'}));

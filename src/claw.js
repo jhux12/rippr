@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {TIERS,BOUNDS,makeCapsules,stepCapsules,catchCandidate,nudgeCapsule} from './claw-model.js';
+import {connectPaidClaw} from './claw-paid-ui.js';
 
 const $=s=>document.querySelector(s),host=$('#claw-scene'),drop=$('#claw-drop'),open=$('#claw-open');
 const reset=$('#claw-reset'),status=$('#claw-status'),help=$('#claw-help'),reveal=$('#claw-reveal');
 const prizeView=$('#claw-prize-view'),motion=matchMedia('(prefers-reduced-motion: reduce)');
 const keys=new Set(),fingers=[],dummy=new THREE.Object3D();
-const paints=['#9baebf','#10ac83','#1263e4','#923ae1','#dd3048','#dea516'];
+const paints=['#9baebf','#10ac83','#1263e4','#923ae1','#dd3048','#d982c9','#dea516'];
 const claw={x:0,y:2.95,z:1.15,grip:1};
-const restingPhases=new Set(['ready','won','revealed','unavailable']);
+const restingPhases=new Set(['ready','won','revealed','unavailable','purchasing']);
 let renderer,scene,camera,environment,chamber,arm,carriage,bridge,cable,target;
 let capsulesMesh,seamsMesh,prizeScene,prizeCamera,prizeBall,prizeUpper,prizeLower,prizeRim,prizeGlow;
 let prizeTopMaterial,prizeBottomMaterial,prizeRingMaterial;
@@ -16,6 +17,7 @@ let bodies=[],selected=null,grabbed=null,targetBody=null,ready=false,phase='load
 let frameCount=0,tickId=0,inTick=false,last=0,accumulator=0,settle=0,phaseTime=0,phaseFrom=null,heldDropY=0;
 let paused=document.hidden,suspended=false,intersecting=true,spreadX=1,pressedDirection=null,muted=true,audio=null;
 let displayedTier=0,wonTier=null,rarityHistory=[],opened=0,hasOpened=false;
+let paid=null,paidCard=null,playGeneration=0;
 let pendingTap=null,nudgeCount=0,lastNudgeAt=-Infinity;
 const capsuleRay=new THREE.Raycaster(),capsulePointer=new THREE.Vector2();
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
@@ -25,13 +27,15 @@ const duration=seconds=>motion.matches?seconds*.13:seconds;
 
 function announce(text){status.textContent=text}
 function updateControls(){
- const steering=ready&&phase==='ready'&&view==='machine';
- drop.disabled=!steering;
+ const purchase=paid?.state();
+ const steering=ready&&phase==='ready'&&view==='machine'&&!purchase?.intent&&!purchase?.busy;
+ drop.disabled=!steering||!paid?.canPlay();
+ reset.disabled=Boolean(purchase?.busy||purchase?.selling||phase==='purchasing');
  document.querySelectorAll('[data-claw-dir]').forEach(button=>button.disabled=!steering);
  open.hidden=phase!=='won';open.disabled=!ready||phase!=='won';
  prizeView.hidden=view!=='capsule';host.dataset.phase=phase;host.dataset.view=view;
  host.closest('.claw-window').dataset.view=view;
- host.setAttribute('aria-busy',String(!restingPhases.has(phase)));
+ host.setAttribute('aria-busy',String(phase==='purchasing'||!restingPhases.has(phase)));
  host.setAttribute('aria-label',view==='machine'?'Claw machine. Use Left, Right and Drop Claw. Tap capsules to mix them, or focus the machine and press M.':'Your capsule. Wait for its rarity, then tap to open.');
 }
 function setPhase(value,text){
@@ -79,27 +83,42 @@ function enterCapsule(){
  tone(260+displayedTier*85,.11);
 }
 function showPrize(){
- selected=grabbed;wonTier=Math.max(0,TIERS.findIndex(t=>t.name===selected.rarity));
+ if(!paidCard)return;
+ selected=grabbed;wonTier=Math.max(0,TIERS.findIndex(t=>t.name===paidCard.rarity));
  displayedTier=0;rarityHistory=[];hasOpened=false;view='capsule';host.style.opacity='1';
  const chute=$('#claw-chute');if(chute)chute.dataset.filled='true';enterCapsule();
 }
 function finishCapsule(){
- capsuleCaption(TIERS[displayedTier].name+' capsule','Tap the capsule to reveal your practice card.');
- setPhase('won','Your '+TIERS[displayedTier].name.toLowerCase()+' capsule is ready. Tap to open.');
+ capsuleCaption(TIERS[displayedTier].name+' capsule','Tap the capsule to reveal your card.');
+ setPhase('won','Your '+TIERS[displayedTier].name.toLowerCase()+' capsule is ready. Tap to open. Your card is already saved to My items.');
  open.focus({preventScroll:true});tone(660+displayedTier*75,.18);
 }
-function dropClaw(){
- if(!ready||phase!=='ready'||view!=='machine'||paused)return;
- ensureStageVisible();
- releaseInput();grabbed=null;targetBody=catchCandidate(bodies,claw.x,claw.z);
- claw.targetY=targetBody?Math.min(2.9,targetBody.y+.69):.71;
- setPhase('lowering','Claw dropping into the capsules.');tone(220,.1);
+async function dropClaw(resume=false){
+ if(!ready||phase!=='ready'||view!=='machine'||paused||!paid||!resume&&!paid.canPlay())return;
+ ensureStageVisible();releaseInput();settle=0;
+ bodies.forEach(body=>{if(!body.held&&!body.delivered)body.vx=body.vy=body.vz=0});
+ const generation=++playGeneration;
+ setPhase('purchasing',resume?'Checking the same opening…':'Completing your opening…');
+ try{
+  const result=await paid.purchase(resume);
+  if(generation!==playGeneration||!result?.card)return;
+  paidCard=result.card;grabbed=null;
+  targetBody=catchCandidate(bodies,claw.x,claw.z)||bodies.filter(body=>!body.held&&!body.delivered).sort((a,b)=>Math.abs(a.x-claw.x)-Math.abs(b.x-claw.x))[0];
+  if(!targetBody){loadCapsules();targetBody=catchCandidate(bodies,0,1.15)}
+  // Every paid play already owns its server-awarded card. The nearest gray
+  // capsule presents it; an empty lane can never consume credit without a card.
+  claw.x=targetBody.x;claw.targetY=Math.min(2.9,targetBody.y+.69);
+  setPhase('lowering','Your card is saved. Claw dropping into the capsules.');tone(220,.1);
+ }catch(error){
+  if(generation!==playGeneration)return;
+  setPhase('ready',window.RipprAccount?.errorMessage(error)||error.message||'Opening unavailable.');
+ }
 }
 function ensureStageVisible(){
  const rect=host.getBoundingClientRect();
  if(!intersecting||rect.bottom<0||rect.top>innerHeight){host.scrollIntoView({block:'center',behavior:'auto'});intersecting=true}
 }
-function canNudge(){return ready&&phase==='ready'&&view==='machine'&&!paused&&!help.open&&!reveal.open}
+function canNudge(){return ready&&phase==='ready'&&view==='machine'&&!paused&&!paid?.state()?.intent&&!help.open&&!reveal.open}
 function hitCapsule(clientX,clientY){
  if(!canNudge())return null;
  const rect=host.getBoundingClientRect();
@@ -132,6 +151,7 @@ function tickPhases(dt){
   if(t===1){
    const candidate=targetBody;
    grabbed=candidate&&!candidate.delivered&&Math.abs(candidate.x-claw.x)<=.46&&Math.abs(candidate.z-claw.z)<=.48&&Math.abs(candidate.y-(claw.y-.69))<=.24?candidate:null;
+   if(!grabbed&&paidCard&&candidate){grabbed=candidate;claw.x=candidate.x;claw.z=candidate.z;claw.y=candidate.y+.69}
    if(grabbed){grabbed.held=true;grabbed.vx=grabbed.vy=grabbed.vz=0;settle=Math.max(settle,.8)}
    setPhase('lifting',grabbed?'Got a capsule. Lifting it carefully…':'An empty grab. Raising the claw…');tone(grabbed?480:180,.1);
   }
@@ -249,7 +269,7 @@ function setupScene(){
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<700?1.35:1.75));renderer.setClearColor('#04111b');
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.domElement.setAttribute('aria-hidden','true');host.replaceChildren(renderer.domElement);
- renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();fallback('The 3D view was interrupted. Reset the demo to try again.')});
+ renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();fallback('The 3D view was interrupted. Reload to resume your opening.')});
  scene=new THREE.Scene();camera=new THREE.OrthographicCamera(-4,4,2.6,-2.6,.1,40);camera.position.set(0,5,14);camera.lookAt(0,1.95,0);
  const generator=new THREE.PMREMGenerator(renderer),room=new RoomEnvironment();environment=generator.fromScene(room,.045).texture;
  scene.environment=environment;scene.environmentIntensity=.65;room.dispose();generator.dispose();
@@ -279,7 +299,7 @@ function setupScene(){
  seamsMesh=new THREE.InstancedMesh(new THREE.TorusGeometry(.359,.008,6,36),material('#526573',.4,.28),100);seamsMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);seamsMesh.frustumCulled=false;scene.add(seamsMesh);
  setupPrize();loadCapsules();resize();new ResizeObserver(resize).observe(host);
  if(typeof IntersectionObserver==='function')new IntersectionObserver(entries=>{intersecting=entries[0].isIntersecting;if(intersecting)wake();else{releaseInput();cancelAnimationFrame(tickId);tickId=0}},{rootMargin:'150px'}).observe(host);
- ready=true;setPhase('ready','Move left or right, then drop the claw. Every capsule is a mystery.');
+ ready=true;setPhase('ready','Move left or right, then drop the claw. One card per opening, using the listed odds.');
 }
 function resize(){
  if(!renderer||!camera)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
@@ -294,34 +314,41 @@ function loadCapsules(){
  bodies.forEach(body=>{body.vx=body.vy=body.vz=0});settle=0;accumulator=0;updateInstances();
 }
 function resetGame(){
+ if(paid?.state()?.busy||paid?.state()?.selling)return;
+ if(paidCard){showPaidResult();return}
  releaseInput();clearResult();nudgeCount=0;lastNudgeAt=-Infinity;claw.x=0;claw.y=2.95;claw.z=1.15;claw.grip=1;
  if(!ready){location.reload();return}
- setPhase('ready','Fresh mystery capsules. Move left or right and drop the claw.');
+ setPhase('ready',paid?.state()?.intent?'Resume your pending opening using the same request.':'Fresh mystery capsules. Move left or right and drop the claw.');
  if(reveal.open)reveal.close();if(help.open)help.close();loadCapsules();wake();
 }
 function fallback(message='The 3D view isn’t available in this browser. Try a browser with 3D graphics enabled.'){
  ready=false;cancelAnimationFrame(tickId);tickId=0;releaseInput();phase='unavailable';view='machine';updateControls();host.replaceChildren();
- const note=document.createElement('p');note.className='claw-renderer-fallback';note.textContent=message;host.append(note);announce('3D view unavailable. This free practice demo has made no account changes.');
+ const note=document.createElement('p');note.className='claw-renderer-fallback';note.textContent=message;host.append(note);announce('3D view unavailable. Reload or enable graphics before starting an opening.');
 }
 function startReveal(){
  if(phase!=='won'||!selected||paused)return;
  ensureStageVisible();
- capsuleCaption('Opening your capsule…','Your practice card is inside.');
+ capsuleCaption('Opening your capsule…','Your card is inside.');
  setPhase('opening','Opening your capsule…');tone(740,.18);
 }
 function showRevealDialog(){
- const t=tier(selected.rarity),art=$('#claw-reveal-art');art.src=t.image;art.alt=t.card+' — illustrative practice card';
- $('#claw-reveal-name').textContent=t.card;$('#claw-reveal-rarity').textContent=t.name+' · Practice card';reveal.style.setProperty('--capsule-color',t.color);
+ if(!paidCard)return;
+ paid.presentCard(paidCard);
  if(!hasOpened){hasOpened=true;opened++;$('#claw-count').textContent=opened+' capsule'+(opened===1?'':'s')+' opened'}
- setPhase('revealed','You revealed '+t.card+'. This is a practice card only.');reveal.showModal();
+ setPhase('revealed','You revealed '+paidCard.name+'. Your card is saved to My items.');reveal.showModal();
 }
 function playAgain(){
- if(!ready)return;releaseInput();clearResult();claw.x=0;claw.z=1.15;claw.y=2.95;claw.grip=1;
+ if(!ready||!paid?.finish())return;paidCard=null;playGeneration++;releaseInput();clearResult();claw.x=0;claw.z=1.15;claw.y=2.95;claw.grip=1;
  if(!bodies.some(b=>!b.delivered))loadCapsules();
  setPhase('ready','Ready for another mystery capsule. Move left or right, then drop.');
- if(reveal.open)reveal.close();drop.focus({preventScroll:true});
+ if(reveal.open)reveal.close();drop.focus({preventScroll:true});window.scrollTo({top:0,left:0,behavior:motion.matches?'instant':'smooth'});
 }
-drop.addEventListener('click',dropClaw);open.addEventListener('click',startReveal);reset.addEventListener('click',resetGame);$('#claw-play-again').addEventListener('click',playAgain);
+function showPaidResult(){
+ releaseInput();selected=grabbed||targetBody||bodies[0];view='capsule';host.style.opacity='1';
+ wonTier=displayedTier=Math.max(0,TIERS.findIndex(value=>value.name===paidCard.rarity));
+ resetPrizePose();prizeBall.position.y=0;colorPrize(displayedTier);finishCapsule();
+}
+drop.addEventListener('click',()=>void dropClaw());open.addEventListener('click',startReveal);reset.addEventListener('click',resetGame);$('#claw-play-again').addEventListener('click',playAgain);
 $('#claw-mute').addEventListener('click',()=>{
  muted=!muted;const button=$('#claw-mute');button.setAttribute('aria-pressed',String(muted));button.setAttribute('aria-label',muted?'Unmute sound':'Mute sound');button.title=muted?'Unmute sound':'Mute sound';
  if(muted)void audio?.suspend();else tone(420,.1);
@@ -331,7 +358,7 @@ $('#claw-help-open').addEventListener('click',()=>{releaseInput();help.showModal
 document.querySelectorAll('[data-close-reveal]').forEach(button=>button.addEventListener('click',()=>reveal.close()));
 reveal.addEventListener('close',()=>{
  if(phase==='revealed'){
-  resetPrizePose();prizeBall.position.y=0;colorPrize(displayedTier);capsuleCaption(TIERS[displayedTier].name+' capsule','Tap the capsule to view your practice card again.');
+  resetPrizePose();prizeBall.position.y=0;colorPrize(displayedTier);capsuleCaption(TIERS[displayedTier].name+' capsule','Tap the capsule to view your card again.');
   setPhase('won');open.focus({preventScroll:true});
  }
 });
@@ -375,8 +402,19 @@ for(const button of document.querySelectorAll('[data-claw-dir]')){
 window.RipprClaw=Object.freeze({snapshot:()=>({
  phase,view,claw:{x:claw.x,y:claw.y,z:claw.z},
  capsules:bodies.map(({id,x,y,z,radius,rarity,held,delivered})=>({id,x,y,z,radius,rarity,held,delivered})),
- grabbedId:grabbed?.id||null,selectedId:selected?.id||null,rendererReady:ready,paused:paused||!intersecting,frameCount,
+ grabbedId:grabbed?.id||null,selectedId:selected?.id||null,awardedItemId:paidCard?.id||null,rendererReady:ready,paused:paused||!intersecting,frameCount,
  reducedMotion:motion.matches,neutral:true,displayedTier,wonTier,rarityHistory:[...rarityHistory],nudgeCount
 })});
 motion.addEventListener('change',wake);
+paid=connectPaidClaw({
+ onResume:()=>void dropClaw(true),onKeep:playAgain,onAgain:playAgain,
+ onUpdate:(state,{identityChanged})=>{
+  if(identityChanged){
+   playGeneration++;paidCard=null;releaseInput();
+   if(ready){clearResult();claw.x=0;claw.y=2.95;claw.z=1.15;claw.grip=1;loadCapsules();setPhase('ready')}
+   $('#claw-reveal-name').textContent='Your next discovery';$('#claw-reveal-art').removeAttribute('src');$('#claw-reveal-value').textContent='';
+  }
+  updateControls();
+ }
+});
 try{setupScene()}catch{fallback()}

@@ -18,8 +18,8 @@ export function packDocumentBytes(items) {
   }
   return 2048+size(items);
 }
-export const PACK_IDS = ['basic', 'plus', 'premium', 'elite', 'ultimate', 'mythic', 'icy-rush'];
-export const DEFAULT_PRICES = { basic:199, plus:499, premium:1499, elite:2999, ultimate:9999, mythic:null, 'icy-rush':null };
+export const PACK_IDS = ['basic', 'plus', 'premium', 'elite', 'ultimate', 'mythic', 'icy-rush', 'claw'];
+export const DEFAULT_PRICES = { basic:199, plus:499, premium:1499, elite:2999, ultimate:9999, mythic:null, 'icy-rush':null, claw:null };
 export const RARITIES = [
   { name: 'Common', color: '#adbdcf' },
   { name: 'Uncommon', color: '#63dcad' },
@@ -48,10 +48,12 @@ export function isAdminToken(claims, uid) {
 export function assertPackId(id) {
   if (!PACK_IDS.includes(id)) throw Object.assign(new Error('Unknown pack tier.'), { code: 'catalog/invalid-pack' });
 }
-export function packName(id) { return id === 'icy-rush' ? 'Icy Rush' : id[0].toUpperCase() + id.slice(1); }
-export function packImage(id) { return `assets/packs/${id}.webp`; }
+export function packName(id) { return id === 'claw' ? 'The Claw' : id === 'icy-rush' ? 'Icy Rush' : id[0].toUpperCase() + id.slice(1); }
+export function packImage(id) { return id === 'claw' ? 'assets/packs/claw.svg' : `assets/packs/${id}.webp`; }
 export function defaultPack(id) {
   assertPackId(id);
+  // A new game must never substitute demonstration cards for an owner-set pool.
+  if(id==='claw')return {items:[],enabled:false,priceCents:null,version:0,source:'default'};
   return { items: seeds.map(item => ({ ...item })), enabled: !['icy-rush','mythic'].includes(id), priceCents: DEFAULT_PRICES[id], version: 0, source: 'default' };
 }
 export function validPackPrice(value) {
