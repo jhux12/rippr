@@ -1,4 +1,12 @@
-# Latest: gray capsule machine and staged rarity reveal
+# Latest: lighter claw pile with interactive capsules
+
+Reduced the Claw practice machine from 89 to 35 closed gray capsules. Clicking or tapping a visible ball gives it a bounded bounce/roll and can move its neighbors. Native vertical swipes scroll, and blank taps, drags, long presses, canceled or secondary pointers do not mix the pile. M on the focused machine provides a keyboard equivalent. The actual deck still has only Left, Right and Drop Claw. A moving grab target is tracked vertically, with a reach check to avoid snapping a falling ball into the claw.
+
+The rarity drop-out/re-entry sequence, final tap-to-open, machine dimensions, practice-only isolation and account behavior are preserved. A reused raycaster refreshes instance bounds after movement; the existing single clock runs a short settling window and then stops rendering. Reset clears nudge state and refills the shallow pile. See [CLAW-DEMO.md](CLAW-DEMO.md). Frontend only; no Firebase deployment is needed.
+
+Validation: five model checks and browser checks at 320/390/768/1440px cover actual mouse/touch displacement, neighbor contacts, blank/drag/swipe rejection, M, rapid taps returning to idle, reset and busy/prize gating. Existing rarity ladders, focus/reopen, hidden/page-return, GPU stability, graphics fallback and account isolation pass. A normal-motion nudge immediately followed by Drop tracks the moving ball; offscreen keyboard M/Drop/Tap bring the stage into view. Build/site checks pass 25 pages / 1,355 references.
+
+# Previous: gray capsule machine and staged rarity reveal
 
 The Claw now starts with 89 closed gray capsules and only Left, Right and Drop Claw controls. The depth carriage automatically approaches the actual reachable capsule in the selected column. The outlet stays clear for delivery. After the chute drop, the same-size glass display becomes a large capsule scene: Common gray lands first, then each higher rarity exits below the view and re-enters from above until the caught capsule's actual tier is reached. Tap to open stays locked until that final landing, then the capsule splits and reveals the practice card. The result sidebar, joystick, depth controls and direct scene dragging were removed.
 

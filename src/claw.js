@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {TIERS,BOUNDS,makeCapsules,stepCapsules,catchCandidate} from './claw-model.js';
+import {TIERS,BOUNDS,makeCapsules,stepCapsules,catchCandidate,nudgeCapsule} from './claw-model.js';
 
 const $=s=>document.querySelector(s),host=$('#claw-scene'),drop=$('#claw-drop'),open=$('#claw-open');
 const reset=$('#claw-reset'),status=$('#claw-status'),help=$('#claw-help'),reveal=$('#claw-reveal');
@@ -16,6 +16,8 @@ let bodies=[],selected=null,grabbed=null,targetBody=null,ready=false,phase='load
 let frameCount=0,tickId=0,inTick=false,last=0,accumulator=0,settle=0,phaseTime=0,phaseFrom=null,heldDropY=0;
 let paused=document.hidden,suspended=false,intersecting=true,spreadX=1,pressedDirection=null,muted=true,audio=null;
 let displayedTier=0,wonTier=null,rarityHistory=[],opened=0,hasOpened=false;
+let pendingTap=null,nudgeCount=0,lastNudgeAt=-Infinity;
+const capsuleRay=new THREE.Raycaster(),capsulePointer=new THREE.Vector2();
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
 const tier=name=>TIERS.find(t=>t.name===name)||TIERS[0];
@@ -30,13 +32,13 @@ function updateControls(){
  prizeView.hidden=view!=='capsule';host.dataset.phase=phase;host.dataset.view=view;
  host.closest('.claw-window').dataset.view=view;
  host.setAttribute('aria-busy',String(!restingPhases.has(phase)));
- host.setAttribute('aria-label',view==='machine'?'Claw machine. Use Left, Right and Drop Claw.':'Your capsule. Wait for its rarity, then tap to open.');
+ host.setAttribute('aria-label',view==='machine'?'Claw machine. Use Left, Right and Drop Claw. Tap capsules to mix them, or focus the machine and press M.':'Your capsule. Wait for its rarity, then tap to open.');
 }
 function setPhase(value,text){
  phase=value;phaseTime=0;phaseFrom={...claw};
  if(text)announce(text);updateControls();wake();
 }
-function releaseInput(){keys.clear();pressedDirection=null;document.querySelectorAll('[data-claw-dir]').forEach(button=>{button.classList.remove('is-active');try{if(button._clawPointer!==undefined&&button.hasPointerCapture(button._clawPointer))button.releasePointerCapture(button._clawPointer)}catch{}delete button._clawPointer})}
+function releaseInput(){pendingTap=null;host.classList.remove('is-capsule-hover');keys.clear();pressedDirection=null;document.querySelectorAll('[data-claw-dir]').forEach(button=>{button.classList.remove('is-active');try{if(button._clawPointer!==undefined&&button.hasPointerCapture(button._clawPointer))button.releasePointerCapture(button._clawPointer)}catch{}delete button._clawPointer})}
 function tone(frequency=440,length=.12){
  if(muted||paused)return;
  try{
@@ -97,18 +99,39 @@ function ensureStageVisible(){
  const rect=host.getBoundingClientRect();
  if(!intersecting||rect.bottom<0||rect.top>innerHeight){host.scrollIntoView({block:'center',behavior:'auto'});intersecting=true}
 }
+function canNudge(){return ready&&phase==='ready'&&view==='machine'&&!paused&&!help.open&&!reveal.open}
+function hitCapsule(clientX,clientY){
+ if(!canNudge())return null;
+ const rect=host.getBoundingClientRect();
+ if(clientX<rect.left||clientX>rect.right||clientY<rect.top||clientY>rect.bottom)return null;
+ capsulePointer.set((clientX-rect.left)/rect.width*2-1,-(clientY-rect.top)/rect.height*2+1);
+ capsuleRay.setFromCamera(capsulePointer,camera);
+ // Instanced bounds do not refresh automatically when the balls roll.
+ capsulesMesh.computeBoundingSphere();
+ const hit=capsuleRay.intersectObject(capsulesMesh,false).find(entry=>{const body=bodies[entry.instanceId];return body&&!body.hidden&&!body.held&&!body.delivered}),body=hit?bodies[hit.instanceId]:null;
+ if(!body||body.hidden||body.held||body.delivered)return null;
+ return{id:body.id,offsetX:hit.point.x/spreadX-body.x,offsetZ:hit.point.z-body.z};
+}
+function nudgeBall(hit){
+ if(!hit||!canNudge()||performance.now()-lastNudgeAt<75)return;
+ ensureStageVisible();host.classList.remove('is-capsule-hover');
+ if(!nudgeCapsule(bodies,hit.id,hit.offsetX,hit.offsetZ,motion.matches?.65:1))return;
+ lastNudgeAt=performance.now();nudgeCount++;settle=Math.max(settle,motion.matches?1.5:2.2);
+ announce('Capsules nudged. Move left or right, then drop the claw.');tone(320,.06);wake();
+}
 function tickPhases(dt){
  phaseTime+=dt;
  if(phase==='lowering'){
   const t=ease(phaseTime/duration(.85));
-  claw.y=THREE.MathUtils.lerp(phaseFrom.y,claw.targetY,t);
+  const targetY=targetBody&&!targetBody.delivered?Math.min(2.9,targetBody.y+.69):claw.targetY;
+  claw.y=THREE.MathUtils.lerp(phaseFrom.y,targetY,t);
   claw.z=THREE.MathUtils.lerp(phaseFrom.z,targetBody?.z??1.15,t);
   if(t===1)setPhase('closing','Closing the claw…');
  }else if(phase==='closing'){
   const t=ease(phaseTime/duration(.36));claw.grip=1-t;
   if(t===1){
    const candidate=targetBody;
-   grabbed=candidate&&!candidate.delivered&&Math.abs(candidate.x-claw.x)<=.46&&Math.abs(candidate.z-claw.z)<=.48?candidate:null;
+   grabbed=candidate&&!candidate.delivered&&Math.abs(candidate.x-claw.x)<=.46&&Math.abs(candidate.z-claw.z)<=.48&&Math.abs(candidate.y-(claw.y-.69))<=.24?candidate:null;
    if(grabbed){grabbed.held=true;grabbed.vx=grabbed.vy=grabbed.vz=0;settle=Math.max(settle,.8)}
    setPhase('lifting',grabbed?'Got a capsule. Lifting it carefully…':'An empty grab. Raising the claw…');tone(grabbed?480:180,.1);
   }
@@ -168,6 +191,7 @@ function advance(dt){
  }else if(!restingPhases.has(phase))tickPhases(dt);
  if(settle>0&&view==='machine'){
   accumulator+=dt;while(accumulator>=1/60){stepCapsules(bodies,1/60);accumulator-=1/60}settle-=dt;
+  if(settle<=0)bodies.forEach(body=>{if(!body.held&&!body.delivered)body.vx=body.vy=body.vz=0});
  }
  updateInstances();
  if(arm){
@@ -265,12 +289,12 @@ function resize(){
 }
 function loadCapsules(){
  bodies=makeCapsules();
- // Settle the dense pile before first paint instead of spending hundreds of idle frames.
+ // Settle the shallow pile before first paint instead of spending idle frames.
  for(let i=0;i<150;i++)stepCapsules(bodies,1/60);
  bodies.forEach(body=>{body.vx=body.vy=body.vz=0});settle=0;accumulator=0;updateInstances();
 }
 function resetGame(){
- releaseInput();clearResult();claw.x=0;claw.y=2.95;claw.z=1.15;claw.grip=1;
+ releaseInput();clearResult();nudgeCount=0;lastNudgeAt=-Infinity;claw.x=0;claw.y=2.95;claw.z=1.15;claw.grip=1;
  if(!ready){location.reload();return}
  setPhase('ready','Fresh mystery capsules. Move left or right and drop the claw.');
  if(reveal.open)reveal.close();if(help.open)help.close();loadCapsules();wake();
@@ -316,9 +340,30 @@ window.addEventListener('keydown',event=>{
  if(!ready||phase!=='ready'||view!=='machine'||help.open||reveal.open||event.ctrlKey||event.metaKey||event.altKey||!host.closest('main').contains(document.activeElement))return;
  const key=event.key.length===1?event.key.toLowerCase():event.key;
  if(['ArrowLeft','ArrowRight','a','d'].includes(key)){event.preventDefault();keys.add(key);wake()}
+ else if(key==='m'&&event.target===host&&!event.repeat){event.preventDefault();const body=catchCandidate(bodies,claw.x,claw.z);if(body)nudgeBall({id:body.id,offsetX:0,offsetZ:.3})}
  else if((event.code==='Space'||event.key==='Enter')&&event.target===host&&!event.repeat){event.preventDefault();dropClaw()}
 });
 window.addEventListener('keyup',event=>keys.delete(event.key.length===1?event.key.toLowerCase():event.key));
+host.addEventListener('pointerdown',event=>{
+ if(!event.isPrimary){pendingTap=null;return}
+ if(event.button!==0||!canNudge())return;
+ const hit=hitCapsule(event.clientX,event.clientY);
+ pendingTap=hit?{...hit,pointer:event.pointerId,x:event.clientX,y:event.clientY,started:performance.now()}:null;
+ // Keep native vertical scrolling: never capture or cancel a touch here.
+});
+host.addEventListener('pointermove',event=>{
+ if(pendingTap?.pointer===event.pointerId&&Math.hypot(event.clientX-pendingTap.x,event.clientY-pendingTap.y)>10)pendingTap=null;
+ if(event.pointerType==='mouse')host.classList.toggle('is-capsule-hover',Boolean(hitCapsule(event.clientX,event.clientY)));
+});
+host.addEventListener('pointerleave',()=>{host.classList.remove('is-capsule-hover');pendingTap=null});
+host.addEventListener('contextmenu',()=>{pendingTap=null});
+window.addEventListener('pointercancel',event=>{if(pendingTap?.pointer===event.pointerId)pendingTap=null});
+window.addEventListener('pointerup',event=>{
+ const tap=pendingTap;if(!tap||tap.pointer!==event.pointerId)return;pendingTap=null;
+ if(performance.now()-tap.started>700||Math.hypot(event.clientX-tap.x,event.clientY-tap.y)>10)return;
+ const rect=host.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)return;
+ nudgeBall(tap);
+});
 for(const button of document.querySelectorAll('[data-claw-dir]')){
  button.addEventListener('pointerdown',event=>{
   if(phase!=='ready'||view!=='machine'||event.button!==0||!event.isPrimary)return;
@@ -331,7 +376,7 @@ window.RipprClaw=Object.freeze({snapshot:()=>({
  phase,view,claw:{x:claw.x,y:claw.y,z:claw.z},
  capsules:bodies.map(({id,x,y,z,radius,rarity,held,delivered})=>({id,x,y,z,radius,rarity,held,delivered})),
  grabbedId:grabbed?.id||null,selectedId:selected?.id||null,rendererReady:ready,paused:paused||!intersecting,frameCount,
- reducedMotion:motion.matches,neutral:true,displayedTier,wonTier,rarityHistory:[...rarityHistory]
+ reducedMotion:motion.matches,neutral:true,displayedTier,wonTier,rarityHistory:[...rarityHistory],nudgeCount
 })});
 motion.addEventListener('change',wake);
 try{setupScene()}catch{fallback()}

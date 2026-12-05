@@ -6,10 +6,16 @@ persistent rewards. Cards are illustrative practice artwork bundled with the sit
 
 ## Play
 
-The cabinet starts with 89 closed gray capsules. Hold **Left** or **Right**, or
+The cabinet starts with 35 closed gray capsules in a shallow pile. Hold **Left** or **Right**, or
 use the left/right arrow keys / A / D, to steer. Press **Drop Claw** (or Space
 when the machine is focused). Its depth carriage approaches the reachable
 capsule in that column, grips it and carries it to the clear prize outlet.
+
+Tap or click a capsule before dropping to give it a small bounce and roll.
+It can bump neighboring capsules; their positions and existing contents are
+preserved. With the machine focused, **M** nudges the capsule beneath the claw.
+Vertical swipes scroll the page; dragging or holding does not mix the balls.
+Taps are ignored while the claw or rarity reveal is running.
 
 After the capsule drops into the chute, the same glass display becomes a large
 capsule stage. A gray Common capsule drops in. If the caught capsule has a
@@ -32,9 +38,13 @@ targeting are in `src/claw-model.js`. Practice capsules are simulated spheres;
 the animated grip and carriage use controlled movements, rather than a full
 rigid-body claw simulation.
 
-The packed gray pile uses two reusable InstancedMesh batches, with no card art
+The shallow gray pile uses two reusable InstancedMesh batches, with no card art
 or rarity colors exposed in the cabinet. The pile settles before first paint;
-reset reuses the GPU buffers. A second small scene shares the same renderer and
+reset reuses the GPU buffers. A reused raycaster identifies the visible capsule
+under a qualified click/tap. Bounded impulses, neighbor contact and friction
+move the balls, then their simulation and rendering return to sleep. Raycast
+bounds refresh as capsules roll. The claw follows a moving target vertically
+and rejects a grab if the ball falls outside its reach. A second small scene shares the same renderer and
 canvas for the large rarity capsule, preserving display dimensions. Artwork
 loads only when the final capsule is tapped.
 
@@ -57,7 +67,8 @@ npm run check:site
 Browser checks require Chromium with WebGL (the fixture supports SwiftShader).
 `CHROMIUM_PATH=/usr/bin/chromium` selects a system browser. `CLAW_WIDTHS=390`
 runs a focused phone pass. Tests use local fixtures and block external/account
-APIs. Coverage includes four widths, physical catches, only horizontal controls,
+APIs. Coverage includes four widths, physical catches, mouse/touch nudges, native swipe scrolling,
+ignored drags/blank taps, neighbor collisions, keyboard mixing, only horizontal controls,
 Common and Legendary endpoints, every intermediate exit/re-entry, final tap
 locking, unchanged stage size, no premature artwork loads, resets, focus,
 visibility/page return, offscreen activation, GPU stability and WebGL fallback.
