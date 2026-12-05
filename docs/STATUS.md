@@ -1,4 +1,14 @@
-# Latest: configured Claw openings with real account inventory
+# Latest: polished Claw arcade experience
+
+The Claw now has a cleaner cabinet/status layout, compact rarity key, and responsive card receipt with clear rarity, condition, value, inventory/sell and Play again actions. Physical motion eases into the capsule lane, closes hinged fingers and carries with a small bounded sway. Every rarity step remains in a shorter upgrade sequence with a more visible rarity aura. Skip animation displays the known server-awarded card without purchasing again.
+
+Short synthesized motor/grip/landing/upgrade/reveal cues share one audio context, start muted, remember the sound preference, and stop scheduled voices on mute/page hide/offscreen. Existing audio resumes on return where permitted; blocked playback asks for an Enable sound gesture. No idle animation/audio loop or media download is added. Machine instance buffers are not uploaded while only the capsule scene is drawn.
+
+Fresh catches shows up to six actual Claw cards from the existing latest twelve public site openings, with explicit snapshot wording and honest empty/error states. It validates public source/runtime/time/artwork, strips private fields, labels test records, bounds image concurrency at two, and never polls. Purchase, wallet, odds, server catalog and saved production settings are unchanged. This polish is frontend only; the prior paid Claw backend still needs its documented activation if not already deployed. See [CLAW-PACK.md](CLAW-PACK.md).
+
+Validation passed: model/account/server regression suites, six audio lifecycle cases, public-feed validation, full paid browser flows/recovery/sales, and new presentation checks at 320/390/1440px. Three explicit plays per viewport retain one debit/award each and return to an idle renderer. The normal Legendary ladder keeps every tier and a deliberate final tap. Hidden-page audio/render recovery preserves the same card, and long PSA card names keep every action reachable at 320×568. Fresh catches privacy/mode/error/image-concurrency browser checks pass at 320/390/1440px. Build/site checks pass 25 pages / 1,398 local references. All browser payment/account calls used local mocks; no production balances or purchases were changed.
+
+# Previous: configured Claw openings with real account inventory
 
 The Claw now has a separate disabled/unpriced/empty catalog in Admin → Packs, accessible at `/admin?pack=claw`. It reuses the site-card picker, uploads, grades, per-pack rarities, price, odds and EV tools. The core vending tiers and existing saved pack settings are unchanged. Paid play uses the existing server purchase transaction: one configured card, one wallet debit, inventory saved before animation, shared safeguards/promotions, and one public pull. Claw source previews link back to `/claw`.
 

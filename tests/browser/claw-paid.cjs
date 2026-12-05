@@ -57,7 +57,7 @@ function fakeServer(initial){
 async function fixture(browser,width=390,options={}){
  const pack=options.catalog||catalog(options.poolCount||2),server=fakeServer(pack);
  if(options.balance!==undefined)server.wallets.alice=options.balance;
- const context=await browser.newContext({viewport:{width,height:1000},hasTouch:width<701,reducedMotion:'reduce'});
+ const context=await browser.newContext({viewport:{width,height:options.height||1000},hasTouch:width<701,reducedMotion:options.reducedMotion||'reduce'});
  const page=await context.newPage(),errors=[],requests=[];
  page.on('pageerror',error=>errors.push(error.message));
  page.on('dialog',dialog=>dialog.accept());
@@ -293,7 +293,7 @@ async function sale(browser){
  }finally{await f.close()}
  console.log('PASS paid claw server sellback credits the existing card once');
 }
-(async()=>{
+if(require.main===module)(async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
   if(process.env.CLAW_PAID_CASE==='gates'){await gatedStates(browser);return}
@@ -306,3 +306,5 @@ async function sale(browser){
   await gatedStates(browser);await poolOdds(browser);await doubleDrop(browser);await rejectedPrice(browser);await unknownRetry(browser);await reloadAndAuthIsolation(browser);await emptyLaneAward(browser);await resetPaidAward(browser);await sale(browser);await uncertainSale(browser);
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
+
+module.exports={fixture,snapshot,rendered,purchasable,finalCapsule,openCard,purchases,sales,invariant,catalog};

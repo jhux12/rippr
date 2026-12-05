@@ -66,6 +66,7 @@ export function connectPaidClaw({onUpdate,onResume,onKeep,onAgain}){
   $('#claw-sell').textContent=state.selling?'Selling…':state.saleUncertain?'Retry sale':state.resolution==='sold'?'Sold for '+usd(card.soldCents??card.valueCents):'Sell for '+usd(card.valueCents);
   $('#claw-play-again').disabled=busy||state.saleUncertain;
   $('#claw-reveal-status').textContent=state.saleUncertain?'The sale outcome is pending. Retry the same sale to confirm it.':state.resolution==='sold'?'Sold for '+usd(card.soldCents??card.valueCents)+' in site credit.':unavailable?'This card is '+state.resolution+'. View My items for its current status.':'Your card is saved to My items. Keep it or sell it for site credit.';
+  $('#claw-reveal').setAttribute('aria-busy',String(busy));
   $('#claw-sale-confirm').disabled=busy;$('#claw-sale-cancel').disabled=busy;$('#claw-sale-skip').disabled=busy;
  }
  function renderOdds(){
@@ -82,6 +83,7 @@ export function connectPaidClaw({onUpdate,onResume,onKeep,onAgain}){
    window.RipprArtwork?.watch(img,{onError:()=>{if(!article.querySelector('.artwork-retry'))article.append(window.RipprArtwork.retryButton(img))}});
   }
   $('#claw-odds-summary').textContent=items.length+' cards · Page '+(page+1)+' of '+pages+' · Chances total '+(items.reduce((sum,card)=>sum+card.chanceBps,0)/100).toFixed(2)+'%';
+  $('#claw-odds-page').textContent=(page+1)+' / '+pages;
   $('#claw-odds-prev').disabled=page===0;$('#claw-odds-next').disabled=page>=pages-1;
  }
  function presentCard(card){
@@ -124,7 +126,7 @@ export function connectPaidClaw({onUpdate,onResume,onKeep,onAgain}){
  }
  $('#claw-odds-open').addEventListener('click',()=>{renderOdds();odds.showModal()});
  $('[data-close-odds]')?.addEventListener('click',()=>odds.close());
- $('#claw-odds-prev').addEventListener('click',()=>{page--;renderOdds()});$('#claw-odds-next').addEventListener('click',()=>{page++;renderOdds()});
+ $('#claw-odds-prev').addEventListener('click',()=>{page--;renderOdds();odds.scrollTop=0});$('#claw-odds-next').addEventListener('click',()=>{page++;renderOdds();odds.scrollTop=0});
  $('#claw-service-retry').addEventListener('click',async()=>{await Promise.allSettled([controller.load(),window.RipprAccount?.refresh()])});
  $('#claw-purchase-retry').addEventListener('click',()=>onResume());
  $('#claw-topup').addEventListener('click',()=>document.querySelector('.topup-trigger')?.click());

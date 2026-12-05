@@ -102,3 +102,34 @@ price/pool requirements. The Rules emulator artifact was not available in this
 workspace, so emulator execution remains to be run with the project's normal
 `npm run test:rules` environment. The Cloud Shell deployment above performs the
 required compilation check.
+
+## Arcade polish
+
+The cabinet and card receipt have a compact mobile layout and a split art/details
+layout on desktop. Left/Right/Drop remain the only controls on the cabinet.
+The carriage accelerates smoothly, eases into the selected capsule lane, and
+uses hinged fingers with a bounded carry sway. Intermediate capsule upgrades
+are shorter; each tier still lands, and the final capsule waits for a tap.
+A rarity-colored aura and short motor, grip, landing, upgrade and reveal cues
+use one gesture-unlocked audio context, without downloads or idle sound loops.
+Sound starts muted, remembers the customer's choice, stops on mute/offscreen/
+page hide, and resumes an existing context on return when the browser permits.
+A blocked browser exposes Enable sound for a new gesture.
+
+Skip animation is offered only after a server award is known. It immediately
+shows that same card and never submits another purchase. Reset also preserves
+the original award. The machine and capsule stage retain the same dimensions;
+rendering stops at rest, and capsule-only frames do not upload machine instances.
+
+Fresh catches filters the existing latest twelve public site-opening records
+to at most six Claw cards. It is labelled as a latest-site-opening snapshot,
+not a complete Claw history. It contains no user identifiers, synthetic activity
+or invented counts. Test records are isolated and labelled. The rail loads
+near the viewport, starts no more than two image jobs together, and has manual
+Refresh without polling. No new Function, Rules change or index is required
+for this frontend polish, beyond the paid Claw backend activation above.
+
+Focused checks: `node tests/claw-audio.test.mjs`,
+`node --test tests/claw-catches.test.mjs`,
+`node tests/browser/claw-polish.cjs`, and
+`node tests/browser/claw-catches.cjs`; all are included in `test:claw`.
