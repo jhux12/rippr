@@ -4,6 +4,7 @@ import {TIERS,BOUNDS,makeCapsules,stepCapsules,catchCandidate,nudgeCapsule} from
 import {connectPaidClaw} from './claw-paid-ui.js';
 import {createClawAudio} from './claw-audio.js';
 import {connectClawCatches} from './claw-catches.js';
+import {createClawPanels} from './claw-panels.js';
 
 const $=s=>document.querySelector(s),host=$('#claw-scene'),drop=$('#claw-drop'),open=$('#claw-open');
 const reset=$('#claw-reset'),status=$('#claw-status'),help=$('#claw-help'),reveal=$('#claw-reveal');
@@ -19,6 +20,7 @@ let prizeTopMaterial,prizeBottomMaterial,prizeRingMaterial;
 let bodies=[],selected=null,grabbed=null,targetBody=null,ready=false,phase='loading',view='machine';
 let frameCount=0,tickId=0,inTick=false,last=0,accumulator=0,settle=0,phaseTime=0,phaseFrom=null,heldDropY=0;
 let paused=document.hidden,suspended=false,intersecting=true,spreadX=1,pressedDirection=null;
+let panelPaused=false,panels=null;
 let steeringVelocity=0,swayX=0,swayZ=0,previousClawX=0,previousClawZ=1.15;
 let displayedTier=0,wonTier=null,rarityHistory=[],opened=0,hasOpened=false;
 let paid=null,paidCard=null,playGeneration=0;
@@ -38,17 +40,23 @@ const sound=createClawAudio({
   button.disabled=!state.available;button.setAttribute('aria-pressed',String(state.muted));button.setAttribute('aria-label',label);button.title=label;
  }
 });
+panels=createClawPanels({
+ cabinet:$('.claw-cabinet'),dialogs:[$('#claw-help'),$('#claw-odds'),reveal,$('#claw-sale-dialog')],
+ onChange:top=>{releaseInput();panelPaused=Boolean(top&&['claw-help','claw-odds'].includes(top.id));suspend();updateControls()}
+});
 
 function announce(text){status.textContent=text}
 function updateControls(){
  const purchase=paid?.state();
- const steering=ready&&phase==='ready'&&view==='machine'&&!purchase?.intent&&!purchase?.busy;
+ const steering=ready&&phase==='ready'&&view==='machine'&&!purchase?.intent&&!purchase?.busy&&!panels?.isOpen();
  drop.disabled=!steering||!paid?.canPlay();
  reset.disabled=Boolean(purchase?.busy||purchase?.selling||phase==='purchasing');
  document.querySelectorAll('[data-claw-dir]').forEach(button=>button.disabled=!steering);
  open.hidden=phase!=='won';open.disabled=!ready||phase!=='won';
  if(skip){skip.hidden=!paidCard||restingPhases.has(phase)||phase==='loading';skip.disabled=!ready||!paidCard||Boolean(purchase?.busy||purchase?.selling)}
- prizeView.hidden=view!=='capsule';host.dataset.phase=phase;host.dataset.view=view;
+ prizeView.hidden=view!=='capsule'||reveal.open;host.dataset.phase=phase;host.dataset.view=view;
+ prizeView.dataset.final=String(['won','opening','revealed'].includes(phase));
+ $('#claw-prize-eyebrow').textContent=prizeView.dataset.final==='true'?'FINAL RARITY':'CAPSULE RARITY';
  host.closest('.claw-window').dataset.view=view;
  host.setAttribute('aria-busy',String(phase==='purchasing'||!restingPhases.has(phase)));
  host.setAttribute('aria-label',view==='machine'?'Claw machine. Use Left, Right and Drop Claw. Tap capsules to mix them, or focus the machine and press M.':'Your capsule. Wait for its rarity, then tap to open.');
@@ -61,7 +69,6 @@ function setPhase(value,text){
 }
 function releaseInput(){pendingTap=null;steeringVelocity=0;host.classList.remove('is-capsule-hover');keys.clear();pressedDirection=null;document.querySelectorAll('[data-claw-dir]').forEach(button=>{button.classList.remove('is-active');try{if(button._clawPointer!==undefined&&button.hasPointerCapture(button._clawPointer))button.releasePointerCapture(button._clawPointer)}catch{}delete button._clawPointer})}
 function capsuleCaption(title,copy){
- $('#claw-prize-eyebrow').textContent='YOUR CAPSULE';
  $('#claw-prize-title').textContent=title;$('#claw-prize-copy').textContent=copy;
 }
 function resetPrizePose(){
@@ -85,11 +92,16 @@ function colorPrize(index){
  prizeRingMaterial.color.set(index===0?'#586d7d':t.color);
  prizeGlow.material.color.set(t.color);prizeGlow.material.opacity=.18+index*.025;prizeGlow.scale.setScalar(.9+index*.045);
  prizeView.style.setProperty('--capsule-color',t.color);
+ host.closest('.claw-window').style.setProperty('--capsule-color',t.color);
+ $('#claw-stage-rarity').textContent=t.name;
+ const progress=$('#claw-rarity-progress');
+ progress.setAttribute('aria-label','Capsule rarity: '+t.name+', level '+(index+1)+' of '+TIERS.length);
+ progress.querySelectorAll('li').forEach((node,i)=>{node.classList.toggle('is-reached',i<=index);node.classList.toggle('is-current',i===index);if(i===index)node.setAttribute('aria-current','step');else node.removeAttribute('aria-current')});
  document.querySelectorAll('.claw-rarity-key li').forEach((node,i)=>node.classList.toggle('is-current',i===index));
 }
 function enterCapsule(){
  resetPrizePose();colorPrize(displayedTier);rarityHistory.push(displayedTier);
- capsuleCaption(TIERS[displayedTier].name+' capsule',displayedTier<wonTier?'Wait for it…':'One last landing…');
+ capsuleCaption(displayedTier<wonTier?'Rarity rising…':'One last landing…',displayedTier<wonTier?'Wait for it…':'Your capsule is almost ready.');
  setPhase('capsule-enter',TIERS[displayedTier].name+' capsule dropping in.');
  if(displayedTier>0)sound.play('upgrade',displayedTier);
 }
@@ -100,7 +112,7 @@ function showPrize(){
  const chute=$('#claw-chute');if(chute)chute.dataset.filled='true';enterCapsule();
 }
 function finishCapsule(){
- capsuleCaption(TIERS[displayedTier].name+' capsule','Tap the capsule to reveal your card.');
+ capsuleCaption('Ready to open','Tap the capsule to reveal your card.');
  setPhase('won','Your '+TIERS[displayedTier].name.toLowerCase()+' capsule is ready. Tap to open. Your card is already saved to My items.');
  open.focus({preventScroll:true});sound.play('ready',displayedTier);
 }
@@ -130,7 +142,7 @@ function ensureStageVisible(){
  const rect=host.getBoundingClientRect();
  if(!intersecting||rect.bottom<0||rect.top>innerHeight){host.scrollIntoView({block:'center',behavior:'auto'});intersecting=true}
 }
-function canNudge(){return ready&&phase==='ready'&&view==='machine'&&!paused&&!paid?.state()?.intent&&!help.open&&!reveal.open}
+function canNudge(){return ready&&phase==='ready'&&view==='machine'&&!paused&&!paid?.state()?.intent&&!panels?.isOpen()}
 function hitCapsule(clientX,clientY){
  if(!canNudge())return null;
  const rect=host.getBoundingClientRect();
@@ -252,7 +264,7 @@ function tick(now){
  if((settle>0&&view==='machine')||moving()||!restingPhases.has(phase))tickId=requestAnimationFrame(tick);
 }
 function resumeView(){wake();if(sound.snapshot().state!=='idle')void sound.unlock()}
-function suspend(){paused=document.hidden||suspended;if(paused){releaseInput();cancelAnimationFrame(tickId);tickId=0;sound.suspend()}else resumeView()}
+function suspend(){paused=document.hidden||suspended||panelPaused;if(paused){releaseInput();cancelAnimationFrame(tickId);tickId=0;sound.suspend()}else resumeView()}
 document.addEventListener('visibilitychange',suspend);
 window.addEventListener('pagehide',()=>{suspended=true;suspend()});
 window.addEventListener('pageshow',()=>{suspended=false;suspend()});
@@ -343,7 +355,7 @@ function resetGame(){
  releaseInput();clearResult();nudgeCount=0;lastNudgeAt=-Infinity;homeClaw();
  if(!ready){location.reload();return}
  setPhase('ready',paid?.state()?.intent?'Resume your pending opening using the same request.':'Fresh mystery capsules. Move left or right and drop the claw.');
- if(reveal.open)reveal.close();if(help.open)help.close();loadCapsules();wake();
+ panels.closeAll({restoreFocus:false});loadCapsules();wake();
 }
 function fallback(message='The 3D view isn’t available in this browser. Try a browser with 3D graphics enabled.'){
  ready=false;cancelAnimationFrame(tickId);tickId=0;releaseInput();phase='unavailable';view='machine';updateControls();host.replaceChildren();
@@ -359,14 +371,14 @@ function showRevealDialog(){
  if(!paidCard)return;
  paid.presentCard(paidCard);
  if(!hasOpened){hasOpened=true;opened++;$('#claw-count').textContent=opened+' capsule'+(opened===1?'':'s')+' opened';void catches?.refresh()}
- setPhase('revealed','You revealed '+paidCard.name+'. Your card is saved to My items.');reveal.showModal();
+ setPhase('revealed','You revealed '+paidCard.name+'. Your card is saved to My items.');panels.open(reveal);
  sound.play('reveal',wonTier);
 }
 function playAgain(){
  if(!ready||!paid?.finish())return;paidCard=null;playGeneration++;releaseInput();clearResult();homeClaw();
  if(!bodies.some(b=>!b.delivered))loadCapsules();
  setPhase('ready','Ready for another mystery capsule. Move left or right, then drop.');
- if(reveal.open)reveal.close();drop.focus({preventScroll:true});window.scrollTo({top:0,left:0,behavior:motion.matches?'instant':'smooth'});
+ panels.closeAll({restoreFocus:false});drop.focus({preventScroll:true});window.scrollTo({top:0,left:0,behavior:motion.matches?'instant':'smooth'});
 }
 function showPaidResult(){
  sound.stop();
@@ -391,18 +403,17 @@ $('#claw-mute').addEventListener('click',()=>{
  void attempt.then(ready=>{if(ready)sound.play('click')});
 });
 window.addEventListener('storage',event=>{if(event.key==='rippr:claw-muted')sound.sync()});
-document.querySelectorAll('[data-close-help]').forEach(button=>button.addEventListener('click',()=>help.close()));
-$('#claw-help-open').addEventListener('click',()=>{releaseInput();help.showModal()});
-document.querySelectorAll('[data-close-reveal]').forEach(button=>button.addEventListener('click',()=>reveal.close()));
+document.querySelectorAll('[data-close-help]').forEach(button=>button.addEventListener('click',()=>panels.close(help)));
+$('#claw-help-open').addEventListener('click',()=>panels.open(help));
+document.querySelectorAll('[data-close-reveal]').forEach(button=>button.addEventListener('click',()=>panels.close(reveal)));
 reveal.addEventListener('close',()=>{
- if(phase==='revealed'){
-  resetPrizePose();prizeBall.position.y=0;colorPrize(displayedTier);capsuleCaption(TIERS[displayedTier].name+' capsule','Tap the capsule to view your card again.');
-  setPhase('won');open.focus({preventScroll:true});
+ if(!reveal.open&&phase==='revealed'){
+  resetPrizePose();prizeBall.position.y=0;colorPrize(displayedTier);capsuleCaption('Ready to open','Tap the capsule to view your card again.');
+  setPhase('won');if(!panels.isOpen())open.focus({preventScroll:true});
  }
 });
-for(const dialog of [help,reveal])dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close()}});
 window.addEventListener('keydown',event=>{
- if(!ready||phase!=='ready'||view!=='machine'||help.open||reveal.open||event.ctrlKey||event.metaKey||event.altKey||!host.closest('main').contains(document.activeElement))return;
+ if(!ready||phase!=='ready'||view!=='machine'||panels.isOpen()||event.ctrlKey||event.metaKey||event.altKey||!host.closest('main').contains(document.activeElement))return;
  const key=event.key.length===1?event.key.toLowerCase():event.key;
  if(['ArrowLeft','ArrowRight','a','d'].includes(key)){event.preventDefault();if(!moving())void sound.unlock().then(ready=>{if(ready&&moving())sound.play('move')});keys.add(key);wake()}
  else if(key==='m'&&event.target===host&&!event.repeat){event.preventDefault();const body=catchCandidate(bodies,claw.x,claw.z);if(body)nudgeBall({id:body.id,offsetX:0,offsetZ:.3})}
@@ -447,6 +458,7 @@ window.RipprClaw=Object.freeze({snapshot:()=>({
 })});
 motion.addEventListener('change',wake);
 paid=connectPaidClaw({
+ panels,
  onResume:()=>void dropClaw(true),onKeep:playAgain,onAgain:playAgain,
  onUpdate:(state,{identityChanged})=>{
   if(identityChanged){

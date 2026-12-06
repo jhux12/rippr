@@ -1,4 +1,12 @@
-# Latest: polished Claw arcade experience
+# Latest: all Claw gameplay stays in the cabinet
+
+The toolbar, price, recovery/status controls, capsule reveal, card result and sell confirmation are now contained by the machine. All four help/odds/result/sale panels use native nonmodal dialogs inside the fixed glass. Scene dimensions remain stable; the site stays visible and scrollable. Compact result art/details and pinned inventory/sell/Play again actions fit small screens. Current and final rarity names are prominent, with a seven-step progress indicator and canonical rarity colors/frame lighting. The rarity legend and explanation live in Help.
+
+The panel controller blocks covered game controls, handles Escape/cancel/focus, stacks sale above the same card, and suppresses stale focus after identity/mode changes. Help/odds pause only presentation, so an existing account request retains its original receipt/operation. Purchase, inventory, sellback, odds and saved catalogs are unchanged. Frontend only, with no additional Firebase deployment required for this update.
+
+Validation passed: contained panels at 320/390/768/1440px; all seven actual rarity outcomes with matching names/colors and one debit each; repeated plays/Skip/idle/audio/recovery at 320/390/1440px; real decoded WebP with long PSA title at 320×568 and 1440×1000; full paid customer/gates/price changes/receipt recovery/auth/sell regression. Account/server/model/audio suites and build/site checks (25 pages / 1,398 references) pass. The image stage now avoids nested filters after a reproduced compositor issue hid loaded raster artwork. All payment/account tests used local mocks and changed no production balances or catalogs.
+
+# Previous: polished Claw arcade experience
 
 The Claw now has a cleaner cabinet/status layout, compact rarity key, and responsive card receipt with clear rarity, condition, value, inventory/sell and Play again actions. Physical motion eases into the capsule lane, closes hinged fingers and carries with a small bounded sway. Every rarity step remains in a shorter upgrade sequence with a more visible rarity aura. Skip animation displays the known server-awarded card without purchasing again.
 

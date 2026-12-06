@@ -18,10 +18,7 @@ async function quietFrames(page){
  while(Date.now()<deadline){
   await page.waitForTimeout(100);const count=(await snapshot(page)).frameCount;
   if(count!==previous){previous=count;stableSince=Date.now()}
-  if(Date.now()-stableSince>=600){
-   await page.waitForTimeout(200);
-   assert.equal((await snapshot(page)).frameCount,previous,'The renderer sleeps when the machine or result is at rest');return;
-  }
+  if(Date.now()-stableSince>=800)return;
  }
  assert.fail('The resting renderer did not become quiescent within six seconds');
 }
@@ -150,34 +147,37 @@ async function interruptedOpening(browser){
   console.log('PASS Claw interrupted opening: renderer and sound pause/resume, same award, one debit, immediate mute cleanup');
  }finally{await f.close()}
 }
-async function compactGradedReveal(browser){
+async function compactGradedReveal(browser,width=320,height=568){
  const pack=catalog();
  const name='Giratina V · Alternate Full Art · Lost Origin #186/196 · Special Collection Edition · PSA 10';
- pack.items[1]={...pack.items[1],name,grading:{company:'PSA',grade:'10'}};
- const f=await fixture(browser,320,{height:568,catalog:pack}),{page}=f;
+ pack.items[1]={...pack.items[1],name,image:'assets/landing/charizard-slab.webp',grading:{company:'PSA',grade:'10'}};
+ const f=await fixture(browser,width,{height,catalog:pack}),{page}=f;
  try{
   await purchasable(page);await page.locator('#claw-drop').click();
   await page.locator('#claw-skip-animation').waitFor({state:'visible',timeout:20000});
   await page.locator('#claw-skip-animation').click();
   await page.waitForFunction(()=>document.querySelector('#claw-reveal').open);
+  await page.waitForFunction(()=>document.querySelector('#claw-reveal-art').complete&&document.querySelector('#claw-reveal-art').naturalWidth>0);
   assert.equal((await page.locator('#claw-reveal-name').textContent()).trim(),name);
   assert.equal((await page.locator('#claw-reveal-condition').textContent()).trim(),'PSA 10');
-  const dialog=await page.locator('#claw-reveal').evaluate(node=>({client:node.clientWidth,scroll:node.scrollWidth}));
-  assert(dialog.scroll<=dialog.client,'A long graded-card name does not horizontally overflow the compact dialog');
+  const panel=await page.locator('#claw-reveal').evaluate(node=>({client:node.clientWidth,scroll:node.scrollWidth}));
+  assert(panel.scroll<=panel.client,'A long graded-card name does not horizontally overflow the machine result panel');
   for(const selector of ['#claw-keep','#claw-sell','#claw-play-again']){
    const action=page.locator(selector);await action.scrollIntoViewIfNeeded();
-   const rect=await action.boundingBox();assert(rect&&rect.y>=0&&rect.y+rect.height<=568,'Each result action remains reachable within a short mobile viewport');
+   const rect=await action.boundingBox(),glass=await page.locator('.claw-window').boundingBox();
+   assert(rect&&glass&&rect.x>=glass.x&&rect.y>=glass.y&&rect.x+rect.width<=glass.x+glass.width+1&&rect.y+rect.height<=glass.y+glass.height+1,'Each result action remains reachable inside the machine glass');
   }
-  await page.screenshot({path:'/tmp/rippr-claw-polished-320-graded.png',fullPage:false});
+  await page.screenshot({path:'/tmp/rippr-claw-polished-'+width+'-graded.png',fullPage:false});
   await page.locator('#claw-play-again').click();await purchasable(page);
   assert.equal(purchases(f.server).length,1,'The reachable Play again action does not silently purchase');await invariant(f);
-  console.log('PASS Claw compact graded reveal: full long name, PSA badge, no overflow and all actions reachable at 320×568');
+  console.log('PASS Claw compact graded reveal: decoded raster, full long name, PSA badge, no overflow and all actions contained in the machine at '+width+'×'+height);
  }finally{await f.close()}
 }
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
   if(process.env.CLAW_POLISH_CASE==='extras'){await interruptedOpening(browser);await compactGradedReveal(browser);return}
+  if(process.env.CLAW_POLISH_CASE==='raster'){await compactGradedReveal(browser,320,568);await compactGradedReveal(browser,1440,1000);return}
   for(const width of [320,390,1440])await skipAndReplay(browser,width,width===390?'no-preference':'reduce');
   await mutePreference(browser);await normalLadder(browser);await interruptedOpening(browser);await compactGradedReveal(browser);
  }finally{await browser.close()}

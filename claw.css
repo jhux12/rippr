@@ -121,7 +121,7 @@
 .claw-dialog{overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#42697c #0b1925;outline:none}
 .claw-dialog-close{z-index:3;right:9px;top:9px;color:#a9c8d6}
 .claw-dialog h2,.claw-sale-name{overflow-wrap:anywhere}
-html:has(.claw-dialog[open]){overflow:hidden}
+html:has(.claw-dialog:not(.claw-machine-panel)[open]){overflow:hidden}
 .claw-reveal-dialog{--rarity-color:var(--capsule-color);width:min(740px,calc(100% - 32px));padding:25px;border-color:color-mix(in srgb,var(--rarity-color,#00dfe9) 34%,#3d5666);border-radius:22px;text-align:left;background:radial-gradient(ellipse at 14% 42%,color-mix(in srgb,var(--rarity-color,#00dfe9) 8%,transparent),transparent 62%),#0a1722;box-shadow:0 24px 90px #000a,0 0 65px color-mix(in srgb,var(--rarity-color,#00dfe9) 7%,transparent)}
 .claw-reveal-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.03fr);gap:28px;align-items:center;min-width:0}
 .claw-reveal-visual,.claw-reveal-details{min-width:0}
@@ -202,3 +202,183 @@ html:has(.claw-dialog[open]){overflow:hidden}
 }
 @media(max-height:650px) and (min-width:701px){.claw-reveal-stage{height:45dvh;min-height:155px}.claw-reveal-dialog{padding:20px}.claw-reveal-layout{gap:20px}.claw-reveal-dialog h2{font-size:20px}.claw-reveal-value-box{margin-top:13px}.claw-reveal-dialog .claw-dialog-note{margin:10px 0 13px}}
 @media(prefers-reduced-motion:reduce){.claw-window,.claw-rarity-key li{transition:none}}
+
+
+/* The entire arcade flow lives in the cabinet; the glass never changes size. */
+.claw-play-grid{grid-template-areas:'machine';gap:0}
+.claw-heading{margin-bottom:20px}
+.claw-cabinet-toolbar{display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:19px;min-height:52px;margin:0 5px 13px;padding:0 6px;border-bottom:1px solid #78909d40}
+.claw-cabinet-toolbar .claw-price-tag{margin-right:auto;flex:none;background:#0a202d;border-color:#567380;box-shadow:inset 0 1px 0 #e1faff0c}
+.claw-cabinet-toolbar .claw-help-link{font-size:12px;color:#bfd4df;min-height:44px}
+.claw-cabinet-toolbar .claw-mute{margin:0;width:44px;height:44px;border-radius:10px;background:#0c202c;flex:none}
+.claw-cabinet>.claw-machine-status{padding:7px 5px 0;min-height:51px;gap:14px}
+.claw-cabinet .claw-status-actions{flex:none;gap:8px}
+.claw-cabinet .claw-status-actions button{min-height:44px}
+.claw-cabinet>.claw-account-panel{margin:8px 4px 6px;padding:8px 10px;background:#091b27e6;border-color:#3b5a6b}
+.claw-cabinet>.claw-machine-footnote{padding:0 5px 3px}
+.claw-cabinet>.claw-machine-footnote .claw-tap-hint{display:none}
+.claw-window{isolation:isolate}
+.claw-window:has(.claw-machine-panel[open]) .claw-window-lights,.claw-window:has(.claw-machine-panel[open]) .claw-glass-shine{opacity:0}
+.claw-window>.claw-machine-panel{position:absolute;inset:10px;z-index:12;box-sizing:border-box;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:24px;border:1px solid #315464;border-radius:15px;background:#071722;color:#edf6fb;box-shadow:inset 0 1px 0 #e0fcff08;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:18px}
+.claw-machine-panel::backdrop{background:none;backdrop-filter:none}
+.claw-window>.claw-machine-panel:not([open]){display:none}
+.claw-machine-panel .claw-dialog-close{position:absolute;top:3px;right:3px;min-width:44px;min-height:44px;border-radius:8px;z-index:4;font-size:25px}
+.claw-machine-panel h2{font-size:24px;line-height:1.25;letter-spacing:-.6px;margin:0 35px 17px 0}
+.claw-machine-panel .claw-dialog-eyebrow{font-size:9px;line-height:1.4;margin:0 40px 6px 0;color:#8ab4c8}
+.claw-machine-panel .claw-dialog-note{font-size:11px;line-height:1.65}
+.claw-window>.claw-reveal-dialog[open]{--rarity-color:var(--capsule-color);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:16px;overflow:hidden;padding:20px 22px 18px;border-color:color-mix(in srgb,var(--rarity-color) 55%,#274252);background:radial-gradient(ellipse at 19% 45%,color-mix(in srgb,var(--rarity-color) 12%,transparent),transparent 68%),#071722}
+.claw-reveal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;padding:0 36px 13px 0;border-bottom:1px solid color-mix(in srgb,var(--rarity-color) 24%,#203a49)}
+.claw-reveal-header .claw-dialog-eyebrow{font-size:8px;line-height:1.2;letter-spacing:1.5px;margin:0 0 4px;color:#87a8b8}
+.claw-reveal-header .claw-reveal-rarity{display:flex;align-items:center;gap:9px;border:0;padding:0;margin:0;background:none;border-radius:0;font-size:23px;line-height:1.1;letter-spacing:-.5px;font-weight:800;color:var(--rarity-color);text-shadow:0 0 23px color-mix(in srgb,var(--rarity-color) 25%,transparent)}
+.claw-reveal-header .claw-reveal-rarity::before{width:8px;height:8px;border-radius:2px;rotate:45deg;background:currentColor;box-shadow:0 0 13px color-mix(in srgb,var(--rarity-color) 65%,transparent)}
+.claw-window .claw-reveal-layout{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1fr);gap:24px;align-items:center;min-height:0;min-width:0;overflow:hidden}
+.claw-window .claw-reveal-visual{height:100%;min-height:0;padding:0;border:0;border-radius:0;background:none;align-self:stretch}
+.claw-window .claw-reveal-stage{height:100%;min-height:0;max-height:none;margin:0;filter:drop-shadow(0 0 20px color-mix(in srgb,var(--rarity-color) 14%,transparent))}
+.claw-window .claw-reveal-stage img{width:100%;height:100%;max-width:100%;object-fit:contain;border-radius:8px}
+.claw-window .claw-reveal-details{min-width:0;max-height:100%;overflow:auto;scrollbar-width:thin;text-align:left;padding:2px 3px 2px 0}
+.claw-window .claw-reveal-details h2{font-size:25px;line-height:1.3;letter-spacing:-.55px;text-align:left;margin:0 0 10px;overflow-wrap:anywhere;text-wrap:pretty}
+.claw-window .claw-reveal-details .condition-badge{margin:0;font-size:10px;line-height:1.3;padding:4px 7px}
+.claw-window .claw-reveal-value-box{display:block;border:0;margin:15px 0 0;padding:0}
+.claw-window .claw-reveal-value-box>span{display:block;margin-bottom:3px;font-size:10px;line-height:1.4;color:#83a6b9}
+.claw-window .claw-reveal-value{font-size:30px;line-height:1.1;letter-spacing:-.6px;margin:0}
+.claw-window .claw-reveal-details .claw-dialog-note{font-size:10px;line-height:1.5;margin:11px 0 0;text-align:left;color:#91b2c3}
+.claw-reveal-footer{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;min-width:0;align-items:stretch;padding-top:12px;border-top:1px solid #294655}
+.claw-window .claw-reveal-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+.claw-window .claw-reveal-footer button{height:46px;min-height:46px;margin:0;padding:7px 9px;border-radius:8px;font-size:12px;line-height:1.25;letter-spacing:0;overflow-wrap:anywhere}
+.claw-window .claw-play-again{width:100%;gap:7px;background:#102734;border-color:#345465;align-self:stretch}
+.claw-window .claw-reveal-actions>.claw-open{border-color:#5ef5f9}
+.claw-window .claw-reveal-actions>.claw-secondary{background:#112b39}
+.claw-window .claw-art-notice{font-size:10px;line-height:1.5;padding:5px;gap:7px}
+.claw-window .claw-art-notice .artwork-retry{padding:6px;min-height:40px;font-size:10px}
+.claw-window>.claw-sale-dialog[open]{z-index:15;background:#081b28;display:flex;flex-direction:column;padding:26px;gap:0}
+.claw-sale-dialog .claw-sale-name{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.claw-sale-dialog .claw-sale-actions{position:sticky;bottom:0;margin-top:auto;flex:none;background:#081b28;padding-top:12px}
+.claw-sale-dialog .claw-sale-actions>button{min-height:44px;font-size:12px}
+.claw-sale-dialog .claw-sale-preference{min-height:44px;font-size:11px;margin:6px 0}
+.claw-window>.claw-odds-dialog{padding-bottom:15px}
+.claw-machine-panel .claw-odds-list{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.claw-machine-panel .claw-odds-card{padding:9px 8px}
+.claw-machine-panel .claw-odds-card img{height:115px;margin-bottom:8px}
+.claw-machine-panel .claw-odds-card h3{font-size:11px;line-height:1.4;min-height:2.8em}
+.claw-machine-panel .claw-odds-card p{font-size:10px;line-height:1.4}
+.claw-machine-panel .claw-odds-pagination{bottom:-15px;padding:10px 0 0;background:#071722}
+.claw-machine-panel .claw-help-steps{gap:16px}
+.claw-machine-panel .claw-help-steps strong{font-size:14px}
+.claw-machine-panel .claw-help-steps span{font-size:11px;line-height:1.65}
+.claw-machine-panel .claw-rarity-key{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:22px 0 0;padding:0}
+.claw-machine-panel .claw-rarity-key li{flex-direction:row;justify-content:center;min-height:35px;border:1px solid #28475666!important;padding:5px 6px;font-size:10px;gap:6px;flex-basis:auto}
+.claw-machine-panel .claw-rarity-key i{width:16px;height:16px}
+.claw-machine-panel .claw-disclosure,.claw-machine-panel .claw-result-help{text-align:left;max-width:none;margin:15px 0;font-size:10px;line-height:1.6}
+.claw-stage-rarity{display:inline-flex;align-items:center;justify-content:center;gap:8px;color:var(--capsule-color);font-size:clamp(19px,2.6vw,32px);font-weight:800;line-height:1.15;letter-spacing:-.65px;text-shadow:0 0 25px color-mix(in srgb,var(--capsule-color) 30%,transparent)}
+.claw-stage-rarity::before{content:'';width:7px;height:7px;flex:none;background:currentColor;rotate:45deg;box-shadow:0 0 13px currentColor}
+.claw-prize-heading #claw-prize-title{font-size:14px;line-height:1.35;font-weight:600;letter-spacing:0;margin-top:7px;color:#a4c2d1}
+.claw-prize-footer{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(100%,290px)}
+.claw-rarity-progress{display:flex;align-items:center;justify-content:center;gap:5px;list-style:none;margin:0;padding:0;width:100%;max-width:230px}
+.claw-rarity-progress li{height:4px;flex:1;background:#294453;border-radius:9px;border:1px solid #3b5a6a;transition:background .16s,box-shadow .16s}
+.claw-rarity-progress li.is-reached{background:var(--rarity);border-color:var(--rarity)}
+.claw-rarity-progress li.is-current{background:var(--rarity);border-color:var(--rarity);box-shadow:0 0 10px color-mix(in srgb,var(--rarity) 65%,transparent)}
+.claw-prize-footer .claw-prize-copy{max-width:100%;font-size:11px}
+.claw-prize-view{padding-bottom:20px}
+.claw-capsule-tap{inset:22% 23% 18%}
+@media(max-width:920px){
+ .claw-cabinet-toolbar{gap:15px;margin-bottom:12px}
+ .claw-window>.claw-machine-panel{padding:20px}
+ .claw-window>.claw-reveal-dialog[open]{padding:16px 18px;gap:11px}
+ .claw-window .claw-reveal-layout{gap:18px}
+ .claw-window .claw-reveal-details h2{font-size:20px}
+ .claw-window .claw-reveal-value{font-size:25px}
+ .claw-machine-panel .claw-odds-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ .claw-heading{margin-bottom:16px}.claw-heading-actions.claw-cabinet-toolbar{gap:11px;min-height:48px;margin:0 1px 10px;padding:0 1px 7px}
+ .claw-cabinet-toolbar .claw-price-tag{padding:6px 9px;font-size:12px}.claw-cabinet-toolbar .claw-price-unit{font-size:9px}
+ .claw-cabinet-toolbar .claw-help-link{font-size:10px;min-height:44px}
+ .claw-cabinet-toolbar .claw-mute{height:44px;width:38px;padding:10px;border-radius:9px}
+ .claw-cabinet-toolbar .claw-mute svg{width:17px;height:17px}
+ .claw-cabinet>.claw-machine-status{min-height:48px;gap:8px;padding:5px 1px 0}
+ .claw-cabinet .claw-machine-status p{font-size:9px;line-height:1.5}
+ .claw-cabinet .claw-status-actions{gap:4px}.claw-cabinet .claw-reset{font-size:9px;min-width:44px}
+ .claw-cabinet .claw-skip-animation{font-size:9px;padding:6px 8px;gap:4px}
+ .claw-cabinet>.claw-machine-footnote{font-size:8px;gap:7px;padding:0 1px 2px;color:#829cab}
+ .claw-cabinet>.claw-account-panel{padding:8px;margin:5px 0 7px}
+ .claw-cabinet>.claw-account-panel>p{font-size:10px}
+ .claw-cabinet>.claw-account-panel .claw-account-actions>a,.claw-cabinet>.claw-account-panel .claw-account-actions>button{font-size:10px;padding:7px 9px}
+ .claw-window>.claw-machine-panel{inset:6px;padding:16px 13px;border-radius:11px}
+ .claw-machine-panel h2{font-size:19px;margin:0 32px 12px 0;line-height:1.3}
+ .claw-machine-panel .claw-dialog-close{top:0;right:0;width:40px;height:40px;min-width:40px;min-height:40px;font-size:23px}
+ .claw-window>.claw-reveal-dialog[open]{padding:10px 11px;gap:9px}
+ .claw-reveal-header{min-height:32px;padding:0 30px 8px 0}
+ .claw-reveal-header .claw-dialog-eyebrow{font-size:6px;letter-spacing:1.1px;margin-bottom:3px}
+ .claw-reveal-header .claw-reveal-rarity{font-size:18px;gap:7px;letter-spacing:-.3px}
+ .claw-reveal-header .claw-reveal-rarity::before{width:6px;height:6px}
+ .claw-window .claw-reveal-layout{grid-template-columns:minmax(0,.82fr) minmax(0,1fr);gap:12px}
+ .claw-window .claw-reveal-visual{padding:0;background:none}
+ .claw-window .claw-reveal-details{padding:1px 2px 1px 0}
+ .claw-window .claw-reveal-details h2{font-size:13px;line-height:1.35;letter-spacing:-.2px;margin:0 0 6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+ .claw-window .claw-reveal-details .condition-badge{font-size:8px;line-height:1.4;padding:2px 5px}
+ .claw-window .claw-reveal-value-box{margin-top:8px}
+ .claw-window .claw-reveal-value-box>span{font-size:8px;margin-bottom:2px}
+ .claw-window .claw-reveal-value{font-size:22px;letter-spacing:-.4px}
+ .claw-window .claw-reveal-details .claw-dialog-note{font-size:8px;line-height:1.4;margin-top:7px}
+ .claw-reveal-footer{gap:7px;padding-top:8px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+ .claw-window .claw-reveal-actions{gap:7px}
+ .claw-window .claw-reveal-footer button{font-size:10px;line-height:1.3;padding:5px 3px;min-height:44px;height:44px;border-radius:7px}
+ .claw-window .claw-play-again{gap:3px}.claw-window .claw-play-again span{font-size:14px}
+ .claw-window>.claw-sale-dialog[open]{padding:15px 13px}
+ .claw-sale-dialog .claw-sale-name{font-size:11px;line-height:1.4}
+ .claw-machine-panel .claw-dialog-note{font-size:9px;line-height:1.55;margin:10px 0}
+ .claw-sale-dialog .claw-sale-preference{font-size:9px;line-height:1.4;min-height:40px;margin:1px 0}
+ .claw-sale-dialog .claw-sale-preference input{width:16px;height:16px}
+ .claw-sale-dialog .claw-sale-actions{gap:7px;padding-top:7px}
+ .claw-sale-dialog .claw-sale-actions>button{font-size:10px;padding:7px 6px}
+ .claw-machine-panel .claw-odds-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .claw-machine-panel .claw-odds-card{padding:8px 6px}
+ .claw-machine-panel .claw-odds-card img{height:90px;margin-bottom:7px}
+ .claw-machine-panel .claw-odds-card h3{font-size:9px;min-height:2.8em}
+ .claw-machine-panel .claw-odds-card p,.claw-machine-panel .claw-odds-summary{font-size:8px}
+ .claw-machine-panel .claw-odds-pagination{bottom:-16px;padding-top:7px;font-size:9px;gap:6px}
+ .claw-machine-panel .claw-odds-pagination button{font-size:9px;padding:6px 9px;min-height:40px}
+ .claw-machine-panel .claw-help-steps{padding-left:17px;gap:12px}
+ .claw-machine-panel .claw-help-steps strong{font-size:12px}
+ .claw-machine-panel .claw-help-steps span{font-size:10px}
+ .claw-machine-panel .claw-rarity-key{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:15px;gap:6px}
+ .claw-machine-panel .claw-rarity-key li{font-size:9px;padding:4px;gap:5px}
+ .claw-machine-panel .claw-rarity-key i{height:14px;width:14px}
+ .claw-stage-rarity{font-size:24px;gap:7px}.claw-stage-rarity::before{width:6px;height:6px}
+ .claw-prize-heading #claw-prize-title{font-size:11px;margin-top:5px}
+ .claw-prize-view{padding:16px 10px 12px}
+ .claw-prize-footer{gap:6px;max-width:220px}
+ .claw-prize-footer .claw-prize-copy{font-size:9px}
+ .claw-rarity-progress{gap:4px;max-width:175px}.claw-rarity-progress li{height:4px}
+ .claw-capsule-tap{inset:25% 9% 21%}
+ .claw-capsule-tap>span{font-size:11px;min-height:40px;padding:8px 14px}
+}
+@media(max-width:370px){
+ .claw-heading-actions.claw-cabinet-toolbar{gap:7px}
+ .claw-cabinet-toolbar .claw-price-tag{font-size:11px;padding:5px 7px}
+ .claw-cabinet-toolbar .claw-price-unit{font-size:8px;margin-left:2px}
+ .claw-cabinet-toolbar .claw-help-link{font-size:9px}
+ .claw-cabinet-toolbar .claw-mute{width:34px}
+ .claw-window>.claw-reveal-dialog[open]{padding:9px;gap:7px}
+ .claw-reveal-header{padding-bottom:6px;min-height:29px}
+ .claw-reveal-header .claw-reveal-rarity{font-size:16px}
+ .claw-window .claw-reveal-layout{gap:9px}
+ .claw-window .claw-reveal-details h2{font-size:12px}
+ .claw-window .claw-reveal-value{font-size:20px}
+ .claw-window .claw-reveal-footer button{font-size:10px;padding-inline:2px}
+ .claw-window .claw-reveal-footer .claw-play-again{gap:1px}
+ .claw-cabinet>.claw-machine-footnote{font-size:7px}
+ .claw-cabinet .claw-machine-status p{font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){.claw-rarity-progress li{transition:none}}
+
+#claw-help>.claw-dialog-close,#claw-odds>.claw-dialog-close{position:sticky;float:right;top:0;right:auto;margin:-10px -10px 0 0;background:#0a202c;box-shadow:0 2px 8px #03101866}
+
+.claw-window[data-view="capsule"]{border-color:var(--capsule-color,#00dfe9);box-shadow:0 0 0 4px #040b10,0 0 0 6px #5e7282,inset 0 0 0 2px color-mix(in srgb,var(--capsule-color,#00dfe9) 22%,transparent),0 0 16px color-mix(in srgb,var(--capsule-color,#00dfe9) 24%,transparent)}
+.claw-window[data-view="capsule"]::before{border-color:color-mix(in srgb,var(--capsule-color,#00dfe9) 40%,#c1eaff22);box-shadow:inset 0 0 15px color-mix(in srgb,var(--capsule-color,#00dfe9) 11%,transparent)}
+@media(max-width:700px){.claw-window .claw-reveal-value-box{display:flex;align-items:baseline;justify-content:space-between;gap:5px;margin-top:7px}.claw-window .claw-reveal-value-box>span{font-size:7px;margin:0;white-space:nowrap}.claw-window .claw-reveal-value{font-size:21px}.claw-window[data-view="capsule"]{box-shadow:0 0 0 3px #040b10,0 0 0 4px #6a8191,inset 0 0 0 2px color-mix(in srgb,var(--capsule-color,#00dfe9) 22%,transparent),0 0 10px color-mix(in srgb,var(--capsule-color,#00dfe9) 24%,transparent)}}
+@media(max-width:370px){.claw-window .claw-reveal-details h2{-webkit-line-clamp:2;font-size:12px;line-height:1.35;margin-bottom:5px}.claw-window .claw-reveal-details .condition-badge{font-size:7px;padding:2px 4px}.claw-window .claw-reveal-value{font-size:18px}.claw-window .claw-reveal-value-box>span{font-size:6px}.claw-window .claw-reveal-details .claw-dialog-note{font-size:7px;line-height:1.35;margin-top:5px}}
+/* A single painted card stays reliable on mobile/software compositors. The
+   rarity aura is supplied by the panel background and the cabinet rim. */
+.claw-window .claw-reveal-stage,.claw-window .claw-reveal-stage img{filter:none}
+@media(max-width:700px){#claw-reveal-status[data-kind="saved"]{display:none}}

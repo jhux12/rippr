@@ -31,7 +31,7 @@ function fakeServer(initial){
    if(data.expectedPriceCents!==state.catalog.priceCents||data.expectedVersion!==state.catalog.version)return{error:{code:'functions/failed-precondition',message:'The pack price or contents changed. Reload the page before opening.'}};
    if(flags.purchaseError==='rejected')return{error:{code:'functions/failed-precondition',message:'The pack price or contents changed. Reload the page before opening.'}};
    if(state.wallets[uid]<state.catalog.priceCents)return{error:{code:'functions/resource-exhausted',message:'Not enough balance. Top up to continue.'}};
-   const source=state.catalog.items.find(item=>item.rarity==='Legendary')||state.catalog.items[0];
+   const source=state.catalog.items.find(item=>item.rarity===flags.awardRarity)||state.catalog.items.find(item=>item.rarity==='Legendary')||state.catalog.items[0];
    const id='11111111-1111-4111-8111-'+String(++state.sequence).padStart(12,'0')+'-0';
    const card={...source,id,catalogItemId:source.id,packId:'claw',status:'available',testItem:false,pack:1,wonAt:Date.now(),uid};
    delete card.chanceBps;delete card.symbol;
@@ -141,7 +141,7 @@ async function paidFlow(browser,width){
   assert.equal(server.wallets.alice,9350,'The play costs the shown configured price once');
   assert.equal(server.items.size,1,'The paid card already exists independently of animation');
   const call=purchases(server)[0];assert.equal(call.data.packId,'claw');assert.equal(call.data.quantity,1);assert.equal(call.data.expectedPriceCents,650);assert.equal(call.data.expectedVersion,7);
-  assert(/Legendary/.test(await page.locator('#claw-prize-title').textContent()),'The server-selected card controls rarity, regardless of the gray visual capsule');
+  assert(/Legendary/.test(await page.locator('#claw-stage-rarity').textContent()),'The server-selected card controls the explicit rarity badge, regardless of the gray visual capsule');
   assert(await page.locator('#claw-open').isEnabled());
   const current=await snapshot(page);assert.equal(current.rarityHistory[0],0);assert.equal(current.rarityHistory.at(-1),current.wonTier);
   await openCard(page);

@@ -3,7 +3,7 @@ import {RARITIES,conditionLabel} from './catalog-model.js';
 const $=selector=>document.querySelector(selector);
 const money=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const usd=value=>money.format(value/100);
-export function connectPaidClaw({onUpdate,onResume,onKeep,onAgain}){
+export function connectPaidClaw({onUpdate,onResume,onKeep,onAgain,panels}){
  let state=null,page=0,activeUid=null,activeMode=null,artRecovery=null,artNotice=null;
  const account=()=>window.RIPPR_ACCOUNT||{},sale=$('#claw-sale-dialog'),odds=$('#claw-odds');
  const store={getItem:key=>sessionStorage.getItem(key),setItem:(key,value)=>sessionStorage.setItem(key,value),removeItem:key=>sessionStorage.removeItem(key)};
@@ -13,7 +13,7 @@ export function connectPaidClaw({onUpdate,onResume,onKeep,onAgain}){
   onChange:next=>{
    const changed=next.uid!==activeUid||next.mode!==activeMode;
    activeUid=next.uid;activeMode=next.mode;state=next;
-   if(changed){artRecovery?.cancel();artNotice?.remove();artNotice=null;if(sale.open)sale.close();if($('#claw-reveal').open)$('#claw-reveal').close()}
+   if(changed){artRecovery?.cancel();artNotice?.remove();artNotice=null;panels.closeAll({restoreFocus:false})}
    render();onUpdate?.(next,{identityChanged:changed});
   }
  });
@@ -65,7 +65,8 @@ export function connectPaidClaw({onUpdate,onResume,onKeep,onAgain}){
   $('#claw-sell').disabled=busy||unavailable&&!state.saleUncertain;
   $('#claw-sell').textContent=state.selling?'Selling…':state.saleUncertain?'Retry sale':state.resolution==='sold'?'Sold for '+usd(card.soldCents??card.valueCents):'Sell for '+usd(card.valueCents);
   $('#claw-play-again').disabled=busy||state.saleUncertain;
-  $('#claw-reveal-status').textContent=state.saleUncertain?'The sale outcome is pending. Retry the same sale to confirm it.':state.resolution==='sold'?'Sold for '+usd(card.soldCents??card.valueCents)+' in site credit.':unavailable?'This card is '+state.resolution+'. View My items for its current status.':'Your card is saved to My items. Keep it or sell it for site credit.';
+  $('#claw-reveal-status').textContent=state.saleUncertain?'Sale pending. Retry to confirm.':state.resolution==='sold'?'Sold for '+usd(card.soldCents??card.valueCents)+' in site credit.':unavailable?'Card '+state.resolution+'. View My items.':'Saved to My items.';
+  $('#claw-reveal-status').dataset.kind=state.saleUncertain?'pending':state.resolution==='sold'?'sold':unavailable?'unavailable':'saved';
   $('#claw-reveal').setAttribute('aria-busy',String(busy));
   $('#claw-sale-confirm').disabled=busy;$('#claw-sale-cancel').disabled=busy;$('#claw-sale-skip').disabled=busy;
  }
@@ -97,7 +98,7 @@ export function connectPaidClaw({onUpdate,onResume,onKeep,onAgain}){
     artNotice.append('Artwork is taking a moment. ',window.RipprArtwork.retryButton(art));art.after(artNotice);
    }});
   }
-  $('#claw-reveal-name').textContent=card.name;$('#claw-reveal-rarity').textContent=card.rarity;
+  $('#claw-reveal-name').textContent=card.name;$('#claw-reveal-name').title=card.name;$('#claw-reveal-rarity').textContent=card.rarity;
   $('#claw-reveal-value').textContent=usd(card.valueCents);$('#claw-reveal-condition').textContent=conditionLabel(card);$('#claw-reveal-condition').hidden=false;
   $('#claw-reveal').style.setProperty('--capsule-color',RARITIES.find(t=>t.name===card.rarity)?.color||'#adbdcf');
   renderCardActions();
@@ -109,23 +110,23 @@ export function connectPaidClaw({onUpdate,onResume,onKeep,onAgain}){
   try{$('#claw-sale-skip').checked=localStorage.getItem('rippr:skip-sale-confirmation:'+state.uid)==='true'}catch{$('#claw-sale-skip').checked=false}
   $('#claw-sale-error').hidden=true;
   if($('#claw-sale-skip').checked||state.saleUncertain){void submitSale();return}
-  sale.showModal();
+  panels.open(sale,{stack:true});
  }
  async function submitSale(){
   const uid=state?.uid,mode=state?.mode,remember=$('#claw-sale-skip').checked;
   try{
    const result=await controller.sell();if(!result||uid!==state?.uid||mode!==state?.mode)return;
    if(remember)try{localStorage.setItem('rippr:skip-sale-confirmation:'+uid,'true')}catch{}
-   if(sale.open)sale.close();renderCardActions();
+   if(sale.open)panels.close(sale);renderCardActions();
   }catch(error){
    if(uid!==state?.uid||mode!==state?.mode)return;
    $('#claw-sale-error').textContent=window.RipprAccount?.errorMessage(error)||error.message;$('#claw-sale-error').hidden=false;
-   if(!sale.open)sale.showModal();
+   if(!sale.open)panels.open(sale,{stack:true});
    try{await window.RipprAccount?.refresh()}catch{}
   }
  }
- $('#claw-odds-open').addEventListener('click',()=>{renderOdds();odds.showModal()});
- $('[data-close-odds]')?.addEventListener('click',()=>odds.close());
+ $('#claw-odds-open').addEventListener('click',()=>{renderOdds();panels.open(odds)});
+ $('[data-close-odds]')?.addEventListener('click',()=>panels.close(odds));
  $('#claw-odds-prev').addEventListener('click',()=>{page--;renderOdds();odds.scrollTop=0});$('#claw-odds-next').addEventListener('click',()=>{page++;renderOdds();odds.scrollTop=0});
  $('#claw-service-retry').addEventListener('click',async()=>{await Promise.allSettled([controller.load(),window.RipprAccount?.refresh()])});
  $('#claw-purchase-retry').addEventListener('click',()=>onResume());
@@ -133,7 +134,7 @@ export function connectPaidClaw({onUpdate,onResume,onKeep,onAgain}){
  $('#claw-keep').addEventListener('click',()=>{if(controller.keep())onKeep()});
  $('#claw-sell').addEventListener('click',openSale);
  $('#claw-sale-confirm').addEventListener('click',()=>void submitSale());
- $('#claw-sale-cancel').addEventListener('click',()=>{if(!state.selling)sale.close()});
+ $('#claw-sale-cancel').addEventListener('click',()=>{if(!state.selling)panels.close(sale)});
  sale.addEventListener('cancel',event=>{if(state.selling)event.preventDefault()});
  sale.addEventListener('close',()=>{if($('#claw-reveal').open)$('#claw-sell').focus({preventScroll:true})});
  const sync=()=>controller.sync();

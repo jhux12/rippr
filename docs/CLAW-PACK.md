@@ -133,3 +133,30 @@ Focused checks: `node tests/claw-audio.test.mjs`,
 `node --test tests/claw-catches.test.mjs`,
 `node tests/browser/claw-polish.cjs`, and
 `node tests/browser/claw-catches.cjs`; all are included in `test:claw`.
+
+## Contained machine view
+
+The price, help/odds/sound toolbar, play controls, status and recovery controls
+are now part of the cabinet. The capsule sequence, card result, sell confirmation,
+help and odds panels remain inside the same fixed glass area. Panels use native
+nonmodal `dialog.show()` with absolute positioning, without a viewport backdrop,
+page scroll lock or resizing the scene. The card actions stay pinned beneath a
+compact art/details row. Long names retain full text for accessibility and a
+title tooltip while the narrow layout limits visible title lines.
+
+The current capsule tier has an explicit name and a seven-step color progression.
+The final tier is labelled Final rarity; the result headline uses the actual
+server-awarded rarity, with matching color, frame glow, value and condition.
+The full rarity legend lives in Help to keep the ready machine uncluttered.
+
+The contained panel controller makes covered cabinet controls inert, handles
+Escape/cancel and focus return, stacks the sale confirmation above the same
+card, and suppresses stale focus restoration on an account/mode change. Help
+and odds pause presentation without cancelling an in-flight account request.
+Sale confirmation still cannot close while its request is processing.
+
+`tests/browser/claw-contained.cjs` checks all panels at 320/390/768/1440px and
+all seven rarity outcomes, including stable glass bounds, no viewport modal,
+page scrolling, focus/Escape and one purchase per play. The existing paid and
+presentation regressions continue to cover retry, sell and interrupted openings.
+This change is frontend only; it does not change cards, odds, prices or wallets.
