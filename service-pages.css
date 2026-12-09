@@ -8,3 +8,12 @@
 .carrier-tracking-link{display:block;width:fit-content;min-height:44px;padding:12px 0;color:#70e4ed;text-decoration:underline;text-underline-offset:3px;font-size:13px}
 .carrier-tracking-link:focus-visible{outline:2px solid #00e2ed;outline-offset:3px;border-radius:3px}
 .shipping-quote-panel{margin:20px 0}.shipping-quote-panel>p{color:#acc3d3;font-size:13px;line-height:1.7}.shipping-quote-actions{display:flex;gap:10px;flex-wrap:wrap}.shipping-quote-actions button{min-height:44px;padding:10px 16px;border:1px solid #446b83;border-radius:8px;background:#0b2130;color:#e8f7fa;font:600 13px Manrope,Arial,sans-serif;cursor:pointer}.shipping-quote-actions .primary{background:#00d8e8;color:#03141d;border-color:#00d8e8}.shipping-quote-actions button:disabled{opacity:.5;cursor:wait}.shipping-rate-choice{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #446b83;border-radius:10px;margin:10px 0;font-size:13px}.shipping-rate-choice span{flex:1;min-width:0}.shipping-rate-choice input{width:20px;height:20px;accent-color:#00d8e8}.shipping-quote-status{overflow-wrap:anywhere}@media(max-width:600px){.shipping-quote-actions{flex-direction:column}.shipping-quote-actions button{width:100%}.shipping-rate-choice{padding:12px;gap:9px;font-size:12px}}
+/* Comfortable controls for account tasks on phones and touch screens. */
+@media(max-width:760px),(pointer:coarse){
+ .service-page .outline-button,.service-page .settings-profile-footer .guide-primary,.service-page .dialog-actions .guide-primary{min-height:44px}
+ .service-page .settings-fields input,.service-page .settings-dialog input:not([type=checkbox]){height:44px;font-size:16px}
+ .settings-sidebar>button{min-height:44px}
+ .sms-policy-links button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 0}
+ .request-picker select{min-height:44px;font-size:16px}
+}
+@media(max-width:760px),(pointer:coarse){.service-page .service-back{display:inline-flex;align-items:center;min-height:44px}}

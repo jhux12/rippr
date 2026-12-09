@@ -42,3 +42,12 @@ body.opening-in-theater{overflow:hidden;overscroll-behavior:none}
 @media(prefers-reduced-motion:reduce){.opening-theater *{animation:none!important;transition:none!important}}
 /* Only the card's plinth remains after the wrapper leaves. */
 .opening-theater .arena.is-revealing .stage-platform,.opening-theater .arena.is-revealing .stage-reflection{display:none}
+
+/* Icon state changes keep the same focus target and avoid moving the stage. */
+.theater-toggle svg{grid-area:1/1;pointer-events:none;transition:opacity 160ms ease,filter 160ms ease,rotate 160ms ease}
+.theater-toggle .theater-expand,.opening-theater .theater-toggle .theater-contract{display:block;opacity:1;filter:blur(0);rotate:0deg}
+.theater-toggle .theater-contract,.opening-theater .theater-toggle .theater-expand{display:block;opacity:0;filter:blur(1.25px);rotate:-18deg}
+.stage-mute .sound-on,.stage-mute .sound-off{pointer-events:none;transition:opacity 160ms ease,filter 160ms ease}
+.stage-mute .sound-on,.stage-mute.is-muted .sound-off{display:initial;opacity:1;filter:blur(0)}
+.stage-mute .sound-off,.stage-mute.is-muted .sound-on{display:initial;opacity:0;filter:blur(1.25px)}
+@media(prefers-reduced-motion:reduce){.theater-toggle svg,.stage-mute .sound-on,.stage-mute .sound-off{transition:none!important;filter:none!important;rotate:0deg}}

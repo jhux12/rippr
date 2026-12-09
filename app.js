@@ -19,6 +19,7 @@
     {title:'Meet Icy Rush.',cta:'View limited packs',href:'#packs',scene:'icy-rush',collection:'limited'}
   ];
   let heroIndex=0, heroPaused=motion.matches, heroHovered=false, heroTimer;
+  let heroTouch=null,heroContact=false,heroSuppressClickUntil=0;
   banners.forEach((banner,i)=>{
     const button=document.createElement('button');button.type='button';
     button.setAttribute('aria-label',`Banner ${i+1}: ${banner.title}`);
@@ -26,11 +27,12 @@
   });
   function heroSchedule(){
     clearInterval(heroTimer);
-    hero.classList.toggle('is-paused',heroPaused||heroHovered||document.hidden||modal.open||navigationBusy);
-    heroRotation.textContent=heroPaused?'Play':'Pause';
-    heroRotation.setAttribute('aria-label',heroPaused?'Play banners':'Pause banners');
-    heroStatus.setAttribute('aria-live',heroPaused?'polite':'off');
-    if(!heroPaused&&!heroHovered&&!document.hidden&&!modal.open&&!navigationBusy)heroTimer=setInterval(()=>changeHero(heroIndex+1),6500);
+    hero.classList.toggle('is-paused',heroPaused||heroHovered||heroContact||document.hidden||modal.open||navigationBusy);
+    const rotationLabel=heroPaused?'Play':'Pause',rotationName=heroPaused?'Play banners':'Pause banners',live=heroPaused?'polite':'off';
+    if(heroRotation.textContent!==rotationLabel)heroRotation.textContent=rotationLabel;
+    if(heroRotation.getAttribute('aria-label')!==rotationName)heroRotation.setAttribute('aria-label',rotationName);
+    if(heroStatus.getAttribute('aria-live')!==live)heroStatus.setAttribute('aria-live',live);
+    if(!heroPaused&&!heroHovered&&!heroContact&&!document.hidden&&!modal.open&&!navigationBusy)heroTimer=setInterval(()=>changeHero(heroIndex+1),6500);
   }
   function changeHero(index,manual=false){
     heroIndex=(index+banners.length)%banners.length;const banner=banners[heroIndex];
@@ -56,15 +58,45 @@
       event.preventDefault();changeHero(heroIndex+(event.key==='ArrowRight'?1:-1),true);
     }
   });
-  let heroTouch;
-  hero.addEventListener('touchstart',event=>{heroTouch={x:event.touches[0].clientX,y:event.touches[0].clientY};},{passive:true});
-  hero.addEventListener('touchend',event=>{
-    if(!heroTouch)return;
-    const dx=event.changedTouches[0].clientX-heroTouch.x,dy=event.changedTouches[0].clientY-heroTouch.y;
-    if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))changeHero(heroIndex+(dx<0?1:-1),true);
-    heroTouch=null;
+  function releaseHeroGesture(){heroTouch=null;heroContact=false;heroSuppressClickUntil=0;heroSchedule()}
+  hero.addEventListener('touchstart',event=>{
+    heroContact=true;heroSuppressClickUntil=0;
+    // A pinch, or a second contact, belongs to the browser rather than a slide.
+    const point=event.touches.length===1?event.touches[0]:null;
+    heroTouch=point?{id:point.identifier,x:point.clientX,y:point.clientY,started:performance.now()}:null;
+    heroSchedule();
   },{passive:true});
-  hero.addEventListener('touchcancel',()=>{heroTouch=null;},{passive:true});
+  hero.addEventListener('touchmove',event=>{
+    if(!heroTouch)return;
+    const point=event.touches.length===1?[...event.touches].find(touch=>touch.identifier===heroTouch.id):null;
+    if(!point){heroTouch=null;return}
+    const dx=point.clientX-heroTouch.x,dy=point.clientY-heroTouch.y;
+    // Once vertical scrolling wins, later sideways drift cannot turn it into a swipe.
+    if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.25)heroTouch=null;
+  },{passive:true});
+  hero.addEventListener('touchend',event=>{
+    const gesture=heroTouch;heroTouch=null;heroContact=Boolean(event.touches?.length);
+    const point=gesture&&!heroContact?[...event.changedTouches].find(touch=>touch.identifier===gesture.id):null;
+    if(point){
+      const dx=point.clientX-gesture.x,dy=point.clientY-gesture.y;
+      if(performance.now()-gesture.started<=1200&&Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.25){
+        heroSuppressClickUntil=performance.now()+450;
+        changeHero(heroIndex+(dx<0?1:-1),true);
+      }
+    }
+    heroSchedule();
+  },{passive:true});
+  hero.addEventListener('touchcancel',releaseHeroGesture,{passive:true});
+  hero.addEventListener('pointerdown',()=>{heroSuppressClickUntil=0},{passive:true});
+  hero.addEventListener('click',event=>{
+    if(performance.now()>=heroSuppressClickUntil||event.detail===0&&!event.pointerType)return;
+    heroSuppressClickUntil=0;event.preventDefault();event.stopImmediatePropagation();
+  },true);
+  hero.addEventListener('contextmenu',releaseHeroGesture);
+  window.addEventListener('blur',releaseHeroGesture);window.addEventListener('resize',releaseHeroGesture);
+  window.addEventListener('pagehide',()=>{heroTouch=null;heroContact=false;heroSuppressClickUntil=0;clearInterval(heroTimer)});
+  window.addEventListener('pageshow',heroSchedule);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseHeroGesture()});
   heroRotation.addEventListener('click',()=>{heroPaused=!heroPaused;heroSchedule()});
   hero.addEventListener('pointerenter',()=>{heroHovered=true;heroSchedule()});
   hero.addEventListener('pointerleave',()=>{heroHovered=false;heroSchedule()});

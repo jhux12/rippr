@@ -22,3 +22,9 @@
 
 .wheel-note{font-size:10px}.welcome-copy button,.referral-details>summary{min-height:44px}.streak-heading>button{min-width:44px;min-height:44px}
 @media(max-width:760px){.wheel-note{font-size:10px}.welcome-copy small{font-size:9px}.case-actions>.text-link{min-height:40px}}
+/* Secondary actions still need a comfortable touch target. */
+@media(max-width:760px),(pointer:coarse){
+ .rewards-page #spark-how,.rewards-page #view-prizes{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding-block:8px}
+ .rewards-page .referral-code-row input{min-height:44px;font-size:16px}
+}
+@media(max-width:760px),(pointer:coarse){.rewards-page .referral-code-row button{min-height:44px;min-width:44px}}

@@ -35,7 +35,7 @@
   async function run(work) {
     if (!owner() || busy || window.RipprPackAdmin?.busy) return;
     const ticket = generation, uid = client.currentUser().uid;
-    busy = true; message(); message('',true); controls();
+    busy = true; message('Working on your card library…'); message('',true); controls();
     const active = () => current(ticket,uid);
     try { await work(active); } catch(error) { if (active()) fail(error); }
     finally { if (active()) { busy = false; controls(); } }
@@ -52,6 +52,7 @@
   }
   async function load(active, more = false) {
     const search = more ? loadedSearch : $('#library-search').value.trim();
+    message(more?'Loading more cards…':'Loading your card library…');
     const data = await client.loadLibraryPage({search,cursor:more?cursor:null});
     if (!active()) return;
     loadedSearch = search; rows = more ? [...new Map([...rows,...data.cards].map(c=>[c.id,c])).values()] : data.cards;
@@ -87,6 +88,7 @@
   async function preview(candidates, mode, active) {
     const ids = candidates.map(c=>c.id);
     if (ids.some(id=>!/^[a-zA-Z0-9_-]{1,64}$/.test(id || ''))) throw new Error('Every row needs a valid stable ID (letters, numbers, hyphens or underscores; up to 64 characters).');
+    message('Checking '+ids.length+' import rows against saved cards…');
     const existing = await client.lookupLibraryCards([...new Set(ids)]);
     if (!active()) return;
     pending = model.importPreview(candidates,existing,mode); renderPreview();
@@ -204,6 +206,7 @@
   $('#library-market-prices').addEventListener('click',()=>void run(async active=>{
     if(!selected.size||selected.size>50)throw new Error('Select between 1 and 50 cards to fetch market prices.');
     if(!await mayReplacePreview()||!active())return;
+    message('Fetching values for '+selected.size+' selected cards…');
     const cards=await client.lookupLibraryCards([...selected.keys()]);if(!active())return;
     if(cards.length!==selected.size)throw new Error('Some selected cards could not be found. Refresh the library and try again.');
     const marketRows=[],skipped=[],marketWarnings=[];
@@ -215,6 +218,7 @@
       }));
       if(!active())return;
       for(const row of batch){if(row.reason){skipped.push(row.card.id);marketWarnings.push(`${row.card.name}: ${row.reason}`)}else marketRows.push(row)}
+      message('Checked market values for '+Math.min(i+4,cards.length)+' of '+cards.length+' cards…');
     }
     pending={marketRows,marketWarnings,skipped,changes:[],errors:[],added:0,updated:0};priceChanges();renderPreview();
     message('Review the TCGplayer market references below. Choose the correct finish for unmatched cards, then save to the library.');
@@ -248,8 +252,8 @@
   });
   $('#library-provider-preview').addEventListener('click',()=>void run(async active=>{
     if(!await mayReplacePreview()||!active())return;
-    const ids=[...providerSelected.keys()],details=[];
-    for(let i=0;i<ids.length;i+=4){details.push(...await Promise.all(ids.slice(i,i+4).map(id=>provider.priceDetails(id))));if(!active())return}
+    const ids=[...providerSelected.keys()],details=[];message('Preparing '+ids.length+' selected imports…');
+    for(let i=0;i<ids.length;i+=4){details.push(...await Promise.all(ids.slice(i,i+4).map(id=>provider.priceDetails(id))));if(!active())return;message('Loaded details for '+details.length+' of '+ids.length+' cards…')}
     const existing=await client.lookupLibraryCards(details.map(d=>d.card.id));if(!active())return;
     const known=new Set(existing.map(c=>c.id));
     const marketRows=details.map(detail=>({card:{...detail.card,...(known.has(detail.card.id)?{id:'copy-'+crypto.randomUUID(),rarity:null}:{}),version:0},quotes:detail.quotes,chosenKey:model.importPriceQuote(detail.quotes)?.key || '',matchedName:detail.card.name,matched:providerIdentity(detail.card),import:true}));
@@ -277,7 +281,7 @@
   $('#library-cancel-preview').addEventListener('click',()=>{pending=null;renderPreview();message('Preview discarded. No saved cards changed.')});
   $('#library-commit').addEventListener('click',()=>void run(async active=>{
     if(!pending?.changes.length||pending.errors.length)return;
-    let savedCount=0;
+    let savedCount=0;message('Saving '+pending.changes.length+' cards…');
     // Each batch is atomic. After a failure the preview retains only unsaved rows.
     while(pending.changes.length){
       const chunk=pending.changes.slice(0,50),saved=await client.saveLibraryCards(chunk);if(!active())return;
@@ -288,7 +292,7 @@
       pending.added=pending.changes.filter(c=>!c.version).length;pending.updated=pending.changes.length-pending.added;
       renderPreview();renderRows();message(`${savedCount} saved. ${pending.changes.length} remaining.`);
     }
-    pending=null;providerSelected.clear();renderPreview();renderProvider();await load(active);if(active())message(`${savedCount} ${savedCount===1?'card':'cards'} saved to the library. Pack contents and odds are unchanged.`);
+    pending=null;providerSelected.clear();renderPreview();renderProvider();await load(active);if(active()){message(`${savedCount} ${savedCount===1?'card':'cards'} saved to the library. Pack contents and odds are unchanged.`);window.RipprFeedback?.confirm($('#library-status'))}
   }));
   function reset() {
     generation++;busy=false;loaded=false;rows=[];cursor=null;pending=null;editing=null;results=[];providerQuery=null;providerPage=0;viewPage=0;providerMore=false;providerLoading=false;providerStop=false;

@@ -65,10 +65,15 @@
   function oddsError(message) { $('#odds-error').textContent = message; $('#odds-error').hidden = false; }
   function setSidebar(open) {
     const visible = open && mobile.matches && owner();
+    const sidebar = $('#admin-sidebar'), focusWasInside = sidebar.contains(document.activeElement);
     document.body.classList.toggle('sidebar-open', visible);
     $('#sidebar-toggle').setAttribute('aria-expanded', String(visible));
     $('#sidebar-toggle').setAttribute('aria-label', visible ? 'Close admin navigation' : 'Open admin navigation');
     $('#sidebar-backdrop').hidden = !visible;
+    sidebar.inert = Boolean(mobile.matches && !visible);
+    $('#workspace').inert = Boolean(visible);
+    if (visible) (sidebar.querySelector('[aria-current]') || sidebar.querySelector('.sidebar-link'))?.focus({ preventScroll:true });
+    else if (mobile.matches && focusWasInside) $('#sidebar-toggle').focus({ preventScroll:true });
   }
   function view(name, focus = false) {
     if (!owner()) return;
@@ -298,6 +303,7 @@
     if (issues.length) { status(issues[0], true); return; }
     const id = selectedPack, draft = structuredClone(pack());
     setBusy(true);
+    status(id === 'claw' ? 'Saving The Claw…' : 'Saving pack settings…');
     try {
       const version = await client.savePackContents(id, draft, draft.version);
       if (!owner()) return;
@@ -395,7 +401,7 @@
   $('#sidebar-toggle').addEventListener('click', () => setSidebar(!document.body.classList.contains('sidebar-open')));
   $('#sidebar-backdrop').addEventListener('click', () => { setSidebar(false); $('#sidebar-toggle').focus(); });
   mobile.addEventListener('change', () => setSidebar(false));
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && document.body.classList.contains('sidebar-open')) { setSidebar(false); $('#sidebar-toggle').focus(); } });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && document.body.classList.contains('sidebar-open') && !document.querySelector('dialog[open]')) { setSidebar(false); $('#sidebar-toggle').focus(); } });
   $('#confirm-ok').addEventListener('click', () => $('#confirm-dialog').close('ok'));
   $('#confirm-cancel').addEventListener('click', () => $('#confirm-dialog').close('cancel'));
   for (const id of ['sign-out','settings-signout','gate-signout']) $('#' + id).addEventListener('click', signOut);

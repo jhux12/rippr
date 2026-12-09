@@ -1,3 +1,31 @@
+/* A local accent for an action that has already succeeded; never a loading cue. */
+(() => {
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),effects=new Map();let suspended=false;
+  function stop(){for(const effect of effects.values())effect.cancel();effects.clear()}
+  function confirm(element){
+    if(!(element instanceof Element)||!element.isConnected||!element.animate||reduced.matches||document.hidden||suspended||!element.getClientRects().length)return false;
+    const style=getComputedStyle(element);if(style.visibility!=='visible'||style.display==='none')return false;
+    effects.get(element)?.cancel();
+    const baseScale=style.scale==='none'?'1':style.scale;
+    const parts=baseScale.split(' ').map(Number),x=parts[0]||1,y=parts[1]||x;
+    const shadow=style.boxShadow==='none'?'0 0 0 0 rgb(0 212 227 / 0)':style.boxShadow;
+    let effect;
+    try{effect=element.animate([
+      {scale:baseScale,boxShadow:shadow},
+      {scale:`${x*1.025} ${y*1.025}`,boxShadow:shadow+', 0 0 0 3px rgb(0 212 227 / .22)',offset:.4},
+      {scale:baseScale,boxShadow:shadow}
+    ],{duration:360,easing:'cubic-bezier(.2,.7,.2,1)'})}catch{return false}
+    effects.set(element,effect);
+    const release=()=>{if(effects.get(element)===effect)effects.delete(element)};
+    effect.finished.then(release,release);return true;
+  }
+  window.RipprFeedback=Object.freeze({confirm});
+  reduced.addEventListener('change',()=>{if(reduced.matches)stop()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+  window.addEventListener('pagehide',()=>{suspended=true;stop()});
+  window.addEventListener('pageshow',()=>{suspended=false});
+})();
+
 /* One brief entrance and one owned interaction effect; no idle logo loop. */
 (() => {
   const brand=document.querySelector('.site-navigation .nav-brand'),mark=brand?.querySelector('svg'),word=brand?.querySelector('span');

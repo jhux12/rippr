@@ -382,3 +382,10 @@ html:has(.claw-dialog:not(.claw-machine-panel)[open]){overflow:hidden}
    rarity aura is supplied by the panel background and the cabinet rim. */
 .claw-window .claw-reveal-stage,.claw-window .claw-reveal-stage img{filter:none}
 @media(max-width:700px){#claw-reveal-status[data-kind="saved"]{display:none}}
+
+/* Keep native page scrolling and browser pinch zoom over the machine. */
+.claw-scene{touch-action:pan-y pinch-zoom}
+.claw-mute .claw-sound-on,.claw-mute .claw-sound-off{pointer-events:none;transition:opacity 160ms ease,filter 160ms ease}
+.claw-mute .claw-sound-on,.claw-mute[aria-pressed="true"] .claw-sound-off{display:initial;opacity:1;filter:blur(0)}
+.claw-mute .claw-sound-off,.claw-mute[aria-pressed="true"] .claw-sound-on{display:initial;opacity:0;filter:blur(1.25px)}
+@media(prefers-reduced-motion:reduce){.claw-mute .claw-sound-on,.claw-mute .claw-sound-off{transition:none!important;filter:none!important}}

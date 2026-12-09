@@ -123,6 +123,13 @@ html[data-brand-motion-paused] :where(.brand-loading,.brand-state--loading,butto
 
 .topup-dialog .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
+/* Decorative states crossfade inside one unchanged, labelled button. */
+.site-navigation .nav-toggle{position:relative}
+.site-navigation .nav-toggle svg{position:absolute;left:50%;top:50%;translate:-50% -50%;pointer-events:none;transition:opacity 160ms ease,filter 160ms ease,rotate 160ms ease}
+.site-navigation .nav-toggle .nav-hamburger,.site-navigation .nav-toggle[aria-expanded="true"] .nav-close-icon{display:block;opacity:1;filter:blur(0);rotate:0deg}
+.site-navigation .nav-toggle .nav-close-icon,.site-navigation .nav-toggle[aria-expanded="true"] .nav-hamburger{display:block;opacity:0;filter:blur(1.25px);rotate:-18deg}
+@media(prefers-reduced-motion:reduce){.site-navigation .nav-toggle svg{transition:none!important;filter:none!important;rotate:0deg}}
+
 /* Live runtime hides retired testing-only content even inside styled grids. */
 html[data-site-mode="live"] [data-test-only]{display:none!important}
 .topup-limits{font-size:11px;line-height:1.5;color:#a9bfce;margin:6px 0 14px}

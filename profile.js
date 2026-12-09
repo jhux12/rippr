@@ -5,7 +5,9 @@ const conditionBadge=card=>`<span class="condition-badge">${window.RipprCatalog.
   const money=cents=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(cents/100);
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const truck='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h12v12H2ZM14 9h4l4 5v3h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
-  const selected=new Set(); let filter='available',pending=null,busy=false;
+  const selected=new Set(); let filter='available',pending=null,busy=false,operationGeneration=0;
+  const pendingButtons=new Map();
+  function operationFeedback(button,region,value,label=''){if(value){pendingButtons.set(button,{html:button.innerHTML,region});button.textContent=label}else{const saved=pendingButtons.get(button);if(saved){button.innerHTML=saved.html;pendingButtons.delete(button)}}button.disabled=value;button.setAttribute('aria-busy',String(value));region.setAttribute('aria-busy',String(value))}
   const color=rarity=>window.RipprCatalog.RARITIES.find(r=>r.name===rarity)?.color||'#adbdcf';
   const itemImage=item=>window.RIPPR_ASSET_URLS?.[item.image]||item.image;
   const itemState=item=>window.RipprSettings.profileItemState(item,account()?.shipments||[]);
@@ -94,7 +96,7 @@ const conditionBadge=card=>`<span class="condition-badge">${window.RipprCatalog.
     $('#activity-list').innerHTML=a.activity.length?a.activity.map(event=>`<div class="activity-row"><div><p>${escape(event.label)}</p><time>${escape(event.createdAt?new Date(event.createdAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'}):'Just now')}</time></div><strong>${event.amountCents?`${event.amountCents>0?'+':'−'}${money(Math.abs(event.amountCents))}`:'—'}</strong></div>`).join(''):'<div class="brand-state brand-state--quiet"><img src="assets/hero/pip-hover.webp" alt="" width="58" height="58"><h3>Your collection has a story.</h3><p>Your openings and item activity will appear here.</p></div>';
   }
   $('#retry-account').addEventListener('click',()=>window.RipprAccount.refresh());
-  document.addEventListener('rippr:authchange',()=>{selected.clear();for(const dialog of document.querySelectorAll('.profile-dialog[open]'))dialog.close();render()});
+  document.addEventListener('rippr:authchange',()=>{operationGeneration++;busy=false;pending=null;for(const [button,saved]of pendingButtons)operationFeedback(button,saved.region,false);selected.clear();for(const dialog of document.querySelectorAll('.profile-dialog[open]'))dialog.close();render()});
   document.addEventListener('rippr:walletchange',render);render();
   const tabs=[...document.querySelectorAll('.profile-tabs [role="tab"]')];
   function selectTab(tab){tabs.forEach(el=>{const active=el===tab;el.setAttribute('aria-selected',String(active));el.tabIndex=active?0:-1;$('#'+el.getAttribute('aria-controls')).hidden=!active})}
@@ -119,10 +121,11 @@ const conditionBadge=card=>`<span class="condition-badge">${window.RipprCatalog.
   $('#bulk-sell').addEventListener('click',()=>confirm('sell',available().map(i=>i.id)));
   $('#bulk-ship').addEventListener('click',()=>confirm('ship',available().map(i=>i.id)));
   $('#confirm-action').addEventListener('click',async()=>{
-    if(busy||!pending)return;busy=true;const target=pending;$('#confirm-action').disabled=true;
-    try{const result=await window.RipprAccount.act(target.type,{itemIds:target.ids});selected.clear();renderItems();$('#item-dialog').close();status(target.type==='sell'?`${result.count} item${result.count===1?'':'s'} sold for ${money(result.soldCents)} in ${window.RIPPR_ACCOUNT?.mode==='live'?'site':'test'} credit.`:window.RIPPR_ACCOUNT?.mode==='live'?'Shipping request saved for review.':'Test shipping request saved.');$('#profile-status').focus({preventScroll:true})}
-    catch(error){$('#action-error').textContent=window.RipprAccount.errorMessage(error);$('#action-error').hidden=false}
-    finally{busy=false;$('#confirm-action').disabled=false}
+    if(busy||!pending)return;busy=true;const target=pending,actor=account()?.user?.uid,ticket=operationGeneration,button=$('#confirm-action'),region=$('#item-dialog');
+    operationFeedback(button,region,true,target.type==='sell'?'Selling…':'Requesting…');
+    try{const result=await window.RipprAccount.act(target.type,{itemIds:target.ids});if(ticket!==operationGeneration||actor!==account()?.user?.uid)return;selected.clear();renderItems();region.close();status(target.type==='sell'?`${result.count} item${result.count===1?'':'s'} sold for ${money(result.soldCents)} in ${window.RIPPR_ACCOUNT?.mode==='live'?'site':'test'} credit.`:window.RIPPR_ACCOUNT?.mode==='live'?'Shipping request saved for review.':'Test shipping request saved.');$('#profile-status').focus({preventScroll:true});window.RipprFeedback?.confirm($('#profile-status'))}
+    catch(error){if(ticket===operationGeneration&&actor===account()?.user?.uid){$('#action-error').textContent=window.RipprAccount.errorMessage(error);$('#action-error').hidden=false}}
+    finally{if(ticket===operationGeneration){busy=false;operationFeedback(button,region,false)}}
   });
   document.querySelectorAll('.profile-dialog').forEach(dialog=>{
     dialog.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>{if(!busy)dialog.close()}));
@@ -130,10 +133,11 @@ const conditionBadge=card=>`<span class="condition-badge">${window.RipprCatalog.
   });
   $('#edit-profile').addEventListener('click',()=>{$('#edit-name').value=account().wallet.displayName;$('#edit-error').hidden=true;$('#edit-dialog').showModal()});
   $('#edit-form').addEventListener('submit',async event=>{
-    event.preventDefault();if(busy)return;busy=true;const submit=event.target.querySelector('[type="submit"]');submit.disabled=true;
-    try{await window.RipprAccount.act('profile',{displayName:$('#edit-name').value.trim(),handle:account().wallet.handle});$('#edit-dialog').close();status('Profile updated.')}
-    catch(error){$('#edit-error').textContent=window.RipprAccount.errorMessage(error);$('#edit-error').hidden=false}
-    finally{busy=false;submit.disabled=false}
+    event.preventDefault();if(busy)return;busy=true;const submit=event.target.querySelector('[type="submit"]'),actor=account()?.user?.uid,ticket=operationGeneration;
+    operationFeedback(submit,event.target,true,'Saving…');
+    try{await window.RipprAccount.act('profile',{displayName:$('#edit-name').value.trim(),handle:account().wallet.handle});if(ticket!==operationGeneration||actor!==account()?.user?.uid)return;$('#edit-dialog').close();status('Profile updated.');window.RipprFeedback?.confirm($('#profile-status'))}
+    catch(error){if(ticket===operationGeneration&&actor===account()?.user?.uid){$('#edit-error').textContent=window.RipprAccount.errorMessage(error);$('#edit-error').hidden=false}}
+    finally{if(ticket===operationGeneration){busy=false;operationFeedback(submit,event.target,false)}}
   });
   $('#settings-topup').addEventListener('click',()=>document.querySelector('.topup-trigger').click());
   $('#profile-signout').addEventListener('click',async()=>{try{await window.RipprFirebase.signOut()}catch{status('Could not log out. Please try again.')}});

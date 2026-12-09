@@ -1,4 +1,14 @@
-# Latest: all Claw gameplay stays in the cabinet
+# Latest: project-wide interaction audit and targeted polish
+
+Reviewed all nine requested principles across customer pages and admin: confirmation pulses, same-element expansion, icon crossfades, elastic edges, masked reveal, staged focus, Fitts, Hick and Doherty. The pack/Claw continuity, actual foil masks, grouped choices and financial receipt rules remain in place. New confirmed-success feedback is finite and reduced-motion aware; small SVG states crossfade without filtering artwork. Missed mobile controls are44px, and the admin drawer now owns focus/inert state with confirmation-first Escape.
+
+Fixed the overlapping tracking refresh race, incomplete pending labels in profile/support/phone/library actions, welcome-claim Spinning copy, and hero multi-touch/pinch handling. Native rails retain scrolling; circular/physical controls do not get gratuitous elasticity. Invite copying stays account-isolated and confirms only after the clipboard write. Source changes are frontend-only, with no production account/catalog/payment writes or additional Firebase deployment.
+
+See [INTERACTION-AUDIT.md](INTERACTION-AUDIT.md) for the complete nine-principle matrix, concrete findings, scope and validation limits. `npm run test:interactions` runs the focused checks and existing navigation/settings/motion regressions.
+
+Validation passed: six focused interaction browser fixtures plus existing navigation/settings/motion regressions; full customer journeys; Spark admin and card library/import recovery; all hero scenes through1920px; pack reveal at mobile/desktop/landscape widths. Domain suites passed with two subprocess diagnostic files rerun outside the command sandbox. Build/site check passes25pages/1398references. Tests used local mocks and made no production account/payment changes.
+
+# Previous: all Claw gameplay stays in the cabinet
 
 The toolbar, price, recovery/status controls, capsule reveal, card result and sell confirmation are now contained by the machine. All four help/odds/result/sale panels use native nonmodal dialogs inside the fixed glass. Scene dimensions remain stable; the site stays visible and scrollable. Compact result art/details and pinned inventory/sell/Play again actions fit small screens. Current and final rarity names are prominent, with a seven-step progress indicator and canonical rarity colors/frame lighting. The rarity legend and explanation live in Help.
 

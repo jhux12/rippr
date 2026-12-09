@@ -10,7 +10,15 @@ function render(){if(!data)return;panel.hidden=false;const packing=$('.shipping-
 }
 async function load(){if(!window.RipprFirebase?.shippingAction||!id)return;const ticket=generation,stateTicket=++stateGeneration;try{const r=await call('shippingState');if(ticket!==generation||stateTicket!==stateGeneration)return;data=r.shipment;render()}catch(e){if(ticket===generation)$('.shipping-quote-status').textContent=e.message||'Shipping details are temporarily unavailable. Refresh this page.'}}
 $('.shipping-cancel-request').addEventListener('click',async()=>{if(busy||!id||actor!==window.RIPPR_ACCOUNT?.user?.uid)return;const ticket=generation;busy=true;stateGeneration++;$('.shipping-cancel-request').disabled=true;cancelOperation=cancelOperation||crypto.randomUUID();$('.shipping-quote-status').textContent='Canceling request…';try{await call('cancelShipment',{expectedVersion:data.version},cancelOperation);if(ticket!==generation)return;location.href='profile.html#items'}catch(e){if(ticket===generation){$('.shipping-quote-status').textContent=window.RipprAccount?.errorMessage(e)||e.message;await load()}}finally{if(ticket===generation){busy=false;$('.shipping-cancel-request').disabled=false}}});
-document.querySelector('#refresh-tracking')?.addEventListener('click',async()=>{if(busy||data?.paidRate?.source==='manual'||!['shipped','delivered'].includes(data?.status))return;const ticket=generation;try{await call('syncTracking');if(ticket===generation)await load()}catch(e){if(ticket===generation)$('.shipping-quote-status').textContent=e.message||'Tracking could not be refreshed.'}});
+// The tracking page owns the Refresh control until carrier sync and account reads finish.
+window.RipprShippingTracking={async sync(){
+ if(busy||!id||actor!==window.RIPPR_ACCOUNT?.user?.uid)return false;
+ if(data?.paidRate?.source==='manual'||!['shipped','delivered'].includes(data?.status))return true;
+ const ticket=generation;busy=true;stateGeneration++;$('.shipping-quote-status').textContent='Refreshing carrier tracking…';
+ try{await call('syncTracking');if(ticket!==generation)return false;$('.shipping-quote-status').textContent='Carrier tracking refreshed.';return true}
+ catch(error){if(ticket===generation)$('.shipping-quote-status').textContent=error.message||'Tracking could not be refreshed.';return false}
+ finally{if(ticket===generation)busy=false}
+}};
 document.addEventListener('rippr:shipmentloaded',event=>{const next=window.RIPPR_ACCOUNT?.user?.uid;if(actor!==next||id!==event.detail.id){generation++;actor=next;id=event.detail.id;busy=false;cancelOperation=null}data=event.detail.data;render();if(!busy)void load()});
 document.addEventListener('rippr:authchange',()=>{if(actor!==window.RIPPR_ACCOUNT?.user?.uid){generation++;actor=null;id=null;data=null;panel.hidden=true}});
 })();

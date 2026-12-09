@@ -2,7 +2,7 @@
  'use strict';
  const $=s=>document.querySelector(s),state=()=>window.RIPPR_ACCOUNT,model=window.RipprSettings;
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let generation=0,uid=null,currentRequestId=null;
+ let generation=0,uid=null,currentRequestId=null,refreshing=false,refreshToken=0;
  function gate(title,copy,{login=false,retry=false}={}){$('#tracking-content').hidden=true;$('#account-gate').hidden=false;$('#gate-title').textContent=title;$('#gate-copy').textContent=copy;$('#gate-login').hidden=!login;$('#gate-retry').hidden=!retry}
  function records(){const all=new Map((state()?.shipments||[]).map(s=>[s.id,s]));for(const item of state()?.items||[])if(item.shipmentId&&!all.has(item.shipmentId))all.set(item.shipmentId,{id:item.shipmentId,status:'test-request',createdAt:item.requestedAt});return [...all.values()].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))}
  const label=id=>'#RP-'+id.slice(0,8).toUpperCase();
@@ -39,14 +39,27 @@
    const trackingURL=model.carrierTrackingURL(data.carrier,data.trackingNumber);
    if(trackingURL&&index>=3){const link=document.createElement('a');link.href=trackingURL;link.target='_blank';link.rel='noopener noreferrer';link.className='carrier-tracking-link';link.textContent='Track with carrier ↗';link.setAttribute('aria-label','Track your shipment with '+data.carrier+' (opens in a new tab)');$('#tracking-number').append(link)}
    document.dispatchEvent(new CustomEvent('rippr:shipmentloaded',{detail:{id,data}}));
-   const url=new URL(location.href);url.searchParams.set('request',id);history.replaceState(null,'',url);
+   const url=new URL(location.href);url.searchParams.set('request',id);history.replaceState(null,'',url);return true;
   }catch(error){if(ticket!==generation||uid!==state()?.user?.uid)return;gate(error.code==='account/not-found'?'Request not found':'Request unavailable',error.code==='account/not-found'?'This request does not belong to your current account or no longer exists.':'Could not load the request. Please try again.',{retry:true})}
  }
  $('#load-more-shipments').addEventListener('click',async()=>{const actor=state()?.user?.uid;try{await window.RipprAccount.loadMore('shipments')}catch(error){if(actor===state()?.user?.uid){$('#shipment-page-error').textContent=window.RipprAccount.errorMessage(error);$('#shipment-page-error').hidden=false}}});
  $('#request-select').addEventListener('change',event=>{const url=new URL(location.href);url.searchParams.set('request',event.target.value);history.replaceState(null,'',url);void load()});
- async function refresh(){const user=state()?.user?.uid;$('#refresh-tracking').disabled=true;try{await window.RipprAccount.refresh();if(user===state()?.user?.uid)await load()}finally{$('#refresh-tracking').disabled=false}}
+ const refreshButtons=['#refresh-tracking','#gate-retry'].map(selector=>$(selector)),refreshLabels=refreshButtons.map(button=>button.innerHTML);
+ function refreshControls(value){for(const [index,button]of refreshButtons.entries()){button.disabled=value;button.setAttribute('aria-busy',String(value));button.innerHTML=value?'Refreshing…':refreshLabels[index]}}
+ async function refresh(){
+  if(refreshing)return;
+  const actor=state()?.user?.uid,token=++refreshToken;refreshing=true;refreshControls(true);let confirmed=false;
+  try{
+   const carrier=await window.RipprShippingTracking?.sync();
+   if(token!==refreshToken||actor!==state()?.user?.uid)return;
+   await window.RipprAccount.refresh();
+   if(token!==refreshToken||actor!==state()?.user?.uid)return;
+   confirmed=Boolean(await load())&&carrier!==false;
+  }catch(error){if(token===refreshToken&&actor===state()?.user?.uid){$('#tracking-error').textContent=window.RipprAccount.errorMessage(error);$('#tracking-error').hidden=false}}
+  finally{if(token===refreshToken){refreshing=false;refreshControls(false);if(confirmed)window.RipprFeedback?.confirm($('#refresh-tracking'))}}
+ }
  $('#refresh-tracking').addEventListener('click',refresh);$('#gate-retry').addEventListener('click',refresh);
- document.addEventListener('rippr:authchange',()=>{generation++;currentRequestId=null;$('#request-items').replaceChildren();$('#request-address').replaceChildren();void load()});document.addEventListener('rippr:walletchange',()=>{if(state()?.inventoryLoading?.shipments){updatePaging();return}void load()});
+ document.addEventListener('rippr:authchange',()=>{refreshToken++;refreshing=false;refreshControls(false);generation++;currentRequestId=null;$('#request-items').replaceChildren();$('#request-address').replaceChildren();void load()});document.addEventListener('rippr:walletchange',()=>{if(state()?.inventoryLoading?.shipments){updatePaging();return}if(!refreshing)void load()});
  document.querySelectorAll('.support-trigger').forEach(button=>button.addEventListener('click',event=>{event.preventDefault();location.href='contact-support.html?request='+encodeURIComponent(new URLSearchParams(location.search).get('request')||'')}));
  load();
 })();

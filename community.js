@@ -68,7 +68,7 @@ const conditionBadge=card=>`<span class="condition-badge">${window.RipprCatalog.
   const owner=button.dataset.like,museum=museums.get(owner),actor=window.RIPPR_ACCOUNT?.user?.uid;
   if(!museum||pendingLikes.has(owner)||owner===actor)return;
   if(!actor){location.href='auth.html?mode=login&next='+encodeURIComponent(location.pathname+location.search);return}
-  const view=generation,token=Symbol(),liked=!museum.likedByMe;
+  const view=generation,token=Symbol(),liked=!museum.likedByMe;let confirmed=false;
   const count=Number.isSafeInteger(museum.likeCount)&&museum.likeCount>=0?museum.likeCount:0;
   // Keep server data unchanged until confirmation; only this heart gets an
   // optimistic visual state, so failures can restore it without rebuilding cards.
@@ -79,12 +79,16 @@ const conditionBadge=card=>`<span class="condition-badge">${window.RipprCatalog.
    if(view!==generation||actor!==window.RIPPR_ACCOUNT?.user?.uid)return;
    museums.set(owner,{...museum,likeCount:result.likeCount,likedByMe:result.likedByMe});
    status.textContent=result.likedByMe?'Museum liked.':'Like removed.';
+   confirmed=true;
   }catch{if(view===generation&&actor===window.RIPPR_ACCOUNT?.user?.uid)status.textContent='Your like couldn’t be updated. Try again.'}
   finally{
    if(pendingLikes.get(owner)?.token===token)pendingLikes.delete(owner);
    // A fresh view owns its data. An older response may only release its pending
    // button; it cannot replace the fresh account's or search results' counts.
-   if(actor===window.RIPPR_ACCOUNT?.user?.uid)updateLikeButton(owner);
+   if(actor===window.RIPPR_ACCOUNT?.user?.uid){
+    updateLikeButton(owner);
+    if(confirmed&&view===generation){const current=[...grid.querySelectorAll('[data-like]')].find(el=>el.dataset.like===owner);window.RipprFeedback?.confirm(current)}
+   }
   }
  });
  document.addEventListener('rippr:authchange',()=>{pendingLikes.clear();load(true)});

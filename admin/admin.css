@@ -38,3 +38,21 @@ body [hidden]{display:none!important}
 .shipping-weight-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.manual-weight-rows input{width:100%;min-width:0}.manual-shipping-prices p{font-size:12px;line-height:1.6;color:#b3cad9}@media(max-width:760px){.shipping-weight-row input{font-size:16px;min-height:44px}}
 
 .claw-setup-note{margin:0 0 18px;padding:13px 16px;border:1px solid #31576a;border-radius:10px;background:#0b2430;color:#b8d0df;font-size:12px;line-height:1.7}.claw-setup-note a{color:#76e6f0;white-space:nowrap;text-underline-offset:3px}
+/* Preserve the compact editor while making touch controls easier to hit. */
+@media(max-width:760px),(pointer:coarse){
+ #sidebar-toggle,#sign-out,#close-editor,.items-table .icon-button{width:44px;min-width:44px;height:44px;min-height:44px}
+ .owner-avatar{width:44px;min-width:44px;height:44px;min-height:44px}
+ .pack-tabs{height:auto;min-height:44px}
+ .pack-tabs button,.toolbar-actions .button,.editor-actions .button,.odds-target-row .button,.odds-presets button,#apply-odds,#undo-odds,#delete-item{min-height:44px}
+ #delete-item{padding:8px 0}
+ .editor-inputs>input,.editor-inputs>select,.odds-target-row input,.odds-target-row select{height:44px;min-height:44px;font-size:16px}
+ .input-unit{height:46px;min-height:46px}.input-unit input{height:44px;font-size:16px}
+ .search-field{height:44px}.search-field input{font-size:16px}
+ .toggle-label,.odds-include{min-height:44px}
+ .shippo-setup summary,.shippo-packing-preset summary{display:flex;align-items:center;min-height:44px}
+}
+@media(max-width:370px){.admin-header{gap:8px}.admin-header .admin-badge{display:none}}
+@media(max-width:760px){.editor-grid .item-preview{align-self:start;min-height:0;height:190px}.editor-grid .item-preview img{object-fit:contain}}
+@media(max-width:760px),(pointer:coarse){.admin-layout .button{min-height:44px}}
+/* Make the drawer focusable immediately; only its transform needs to slide. */
+@media(max-width:760px){.sidebar-open .admin-sidebar{transition-property:transform}}
