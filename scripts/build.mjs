@@ -2,6 +2,7 @@ import { build } from 'esbuild';
 import { cp, mkdir, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
+import { writeSocialPreviews } from './social-preview.mjs';
 await import('./sync-footer.mjs');
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 await build({entryPoints:[resolve(root,'src/claw.js')],bundle:true,minify:true,format:'iife',target:['es2020'],legalComments:'eof',outfile:resolve(root,'claw.js')});
@@ -27,4 +28,5 @@ for (const file of ['claw.html','claw.css','claw-catches.css','claw.js','home-he
   'firebase-config.js', 'firebase-client.js', 'account-state.js', 'catalog.js', 'admin', 'assets']) {
   await cp(resolve(root, file), resolve(dist, file), { recursive: true });
 }
+await writeSocialPreviews(dist);
 console.log('Built Firebase auth bundle and deployment files in dist/.');

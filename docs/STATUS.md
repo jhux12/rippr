@@ -1,4 +1,12 @@
-# Latest: project-wide interaction audit and targeted polish
+# Latest: branded text-message and social link previews
+
+Added a 1200 × 630 JPEG using the site's Basic, Plus and Premium foil packs, Pip, navy background and cyan headline. The optimized image is approximately 148 KiB and lives at `assets/social/rippr-share-2026-12.jpg`.
+
+The build adds static Open Graph and Twitter large-image tags to 17 public pages, including the homepage and landing page. Tags use absolute HTTPS image URLs, dimensions, JPEG type and descriptive alternative text; crawlers need no JavaScript or account. Account, authentication, payment-result and admin pages are unchanged. Existing messages may retain an app-cached preview. No Firebase Functions or rules deployment is required. See [SOCIAL-SHARING.md](SOCIAL-SHARING.md).
+
+Validation passed: build and built-site checks (25 pages / 1,398 local references), plus parsed crawler HTML for all 17 public pages, unique metadata, preserved account/admin heads, and the exported JPEG dimensions, color space and size.
+
+# Previous: project-wide interaction audit and targeted polish
 
 Reviewed all nine requested principles across customer pages and admin: confirmation pulses, same-element expansion, icon crossfades, elastic edges, masked reveal, staged focus, Fitts, Hick and Doherty. The pack/Claw continuity, actual foil masks, grouped choices and financial receipt rules remain in place. New confirmed-success feedback is finite and reduced-motion aware; small SVG states crossfade without filtering artwork. Missed mobile controls are44px, and the admin drawer now owns focus/inert state with confirmation-first Escape.
 
