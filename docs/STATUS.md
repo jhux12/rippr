@@ -1,4 +1,10 @@
-# Latest: recoverable account initialization and server error references
+# Latest: single-command core account synchronization
+
+Added `scripts/sync-account-services.sh` for Cloud Shell: authenticate, preserve deployed account switches, install locked dependencies, rebuild shared/frontend code, test accounts, restore datastore access to existing account/museum runtime identities, deploy core callables plus Firestore indexes/rules and Storage rules, then verify runtime, CORS and auth guards. No account data or provider secrets are changed. Endpoint checks intentionally do not claim to validate a signed-in financial transaction.
+
+Validated script syntax and sync-environment/endpoint fixtures plus existing recovery, account, live and museum suites. Production execution requires the owner Cloud Shell credentials. See [ACCOUNT-SYNC.md](ACCOUNT-SYNC.md).
+
+# Previous: recoverable account initialization and server error references
 
 Runtime initialization now shares in-flight checks, caches success and allows retry after failure instead of retaining a rejected startup promise. Runtime outages never fall back into test mode. Startup and account request timeouts are 30 seconds; writes are never automatically replayed. Existing opening operation IDs remain intact when readiness fails. Unexpected server exceptions receive searchable acct- references and sanitized numeric error codes in Cloud Logging; expected account rejections remain unchanged. Customer messages distinguish startup, permissions, timeout and referenced server failures.
 

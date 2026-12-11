@@ -47,7 +47,8 @@
     "test:opening-motion": "node tests/browser/foil-variants.cjs && node tests/browser/opening-resources.cjs && node tests/browser/opening-repeatability.cjs && node tests/browser/foil-tearing.cjs",
     "test:claw": "npm run build && npm run build:functions && node --test tests/claw-model.test.mjs tests/claw-account.test.mjs tests/claw-purchase.test.mjs tests/claw-audio.test.mjs tests/claw-catches.test.mjs && node tests/browser/claw-admin.cjs && node tests/browser/claw-paid.cjs && node tests/browser/claw-sources.cjs && node tests/browser/claw-topup-return.cjs && node tests/browser/claw-polish.cjs && node tests/browser/claw-catches.cjs && node tests/browser/claw-contained.cjs",
     "test:interactions": "npm run build && node tests/browser/interaction-motion.cjs && node tests/browser/interaction-responsiveness.cjs && node tests/browser/interaction-targets.cjs && node tests/browser/admin-navigation-focus.cjs && node tests/browser/reward-feedback.cjs && node tests/browser/hero-gestures.cjs && node tests/browser/navigation-accessibility.cjs && node tests/browser/account-settings-accessibility.cjs && node tests/browser/brand-motion.cjs && npm run check:site",
-    "test:account-recovery": "node --test tests/account-recovery.test.mjs tests/account-service.test.mjs tests/live-mode.test.mjs tests/operations-monitor.test.mjs"
+    "test:account-recovery": "node --test tests/account-recovery.test.mjs tests/account-service.test.mjs tests/live-mode.test.mjs tests/operations-monitor.test.mjs",
+    "sync:accounts": "bash scripts/sync-account-services.sh"
   },
   "dependencies": {
     "firebase": "13.2.0",
