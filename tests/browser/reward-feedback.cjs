@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),origin='http://localhost:3000';
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2'};
-const scripts=new Set(['reward-model.js','spark-model.js','referral-model.js','rewards.js','referrals.js']);
+const scripts=new Set(['catalog.js','reward-model.js','spark-model.js','referral-model.js','rewards.js','referrals.js']);
 
 async function fixture(browser,width){
  const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'}),errors=[];
@@ -18,7 +18,7 @@ async function fixture(browser,width){
  });
  await page.addInitScript(()=>{
   window.calls=[];window.feedback=[];window.releaseClaims=[];window.releaseCopies=[];
-  const config={enabled:true,version:1,prizes:[{id:'credit-five',kind:'credit',amountCents:5,chanceBps:10000}]};
+  const config={enabled:true,version:1,prizes:[{id:'basic-pack',kind:'pack',packId:'basic',chanceBps:10000}]};
   window.RIPPR_RUNTIME={mode:'live'};
   window.RIPPR_ACCOUNT={ready:true,mode:'live',user:{uid:'alice'},wallet:{sparkUnits:5000},items:[],packs:[],shipments:[],activity:[]};
   window.RipprFeedback={confirm:element=>feedback.push({id:element.id,uid:RIPPR_ACCOUNT.user?.uid})};
@@ -40,6 +40,9 @@ async function fixture(browser,width){
  });
  await page.goto(origin+'/rewards.html',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>!document.querySelector('#claim-welcome').disabled);
+ assert.equal(await page.locator('.wheel-prize img').count(),8);
+ assert.equal(await page.locator('.wheel-prize img').first().getAttribute('src'),'assets/packs/basic.webp');
+ assert(await page.locator('#reward-error').isHidden(),'Pack prize art must load without a false account-service error');
  return{page,errors,close:()=>page.close()};
 }
 async function openReferral(page){

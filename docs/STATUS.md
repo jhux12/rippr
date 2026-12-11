@@ -1,4 +1,10 @@
-# Latest: single-command core account synchronization
+# Latest: Rewards pack-prize rendering dependency fix
+
+Reproduced a Rewards-specific browser failure: rewards.js renders pack prizes through RipprCatalog.packImage, but rewards.html did not load catalog.js. Pack-containing wheel settings therefore threw during rendering and the generic account error mapper mislabeled the browser exception. Added the missing deferred catalog dependency before rewards.js. Strengthened the existing feedback fixture with pack prizes and wheel-art/error assertions.
+
+Verification: original wheel fixture failed on the pack-config reload before the fix. With the fix, wheel flows pass at 320/390/1440px (authoritative awards, duplicate protection, interrupted-spin recovery, welcome claims and sign-out isolation); feedback/referral fixtures pass at 390/1440px. Build/site checks pass 25 pages / 1,399 references. Frontend only; no Functions/rules deployment or customer record changes.
+
+# Previous: single-command core account synchronization
 
 Added `scripts/sync-account-services.sh` for Cloud Shell: authenticate, preserve deployed account switches, install locked dependencies, rebuild shared/frontend code, test accounts, restore datastore access to existing account/museum runtime identities, deploy core callables plus Firestore indexes/rules and Storage rules, then verify runtime, CORS and auth guards. No account data or provider secrets are changed. Endpoint checks intentionally do not claim to validate a signed-in financial transaction.
 
