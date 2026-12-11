@@ -21,7 +21,7 @@ npx firebase login
 node scripts/sync-account-environment.mjs
 npm run build:functions
 npm run test:account-recovery
-node --test tests/account-sync.test.mjs
+node --test tests/account-sync.test.mjs tests/admin-members.test.mjs
 npm run build
 npm run check:site
 # Only the existing account/museum runtime identities receive database access.
@@ -34,6 +34,8 @@ for function in ripprAccount ripprMuseum; do
   fi
   gcloud projects add-iam-policy-binding "$project" --member="serviceAccount:$identity" --role=roles/datastore.user --condition=None --quiet --format=none
 done
+identity=$(gcloud functions describe ripprAccount --gen2 --region="$region" --project="$project" --format='value(serviceConfig.serviceAccountEmail)')
+gcloud projects add-iam-policy-binding "$project" --member="serviceAccount:$identity" --role=roles/firebaseauth.viewer --condition=None --quiet --format=none
 npx firebase deploy --only functions:ripprRuntime,functions:ripprAccount,functions:ripprMuseum,firestore,storage --project "$project"
 node scripts/verify-account-endpoints.mjs
 printf '\nCore account services, database access, rules and indexes deployed; endpoint checks passed.\n'

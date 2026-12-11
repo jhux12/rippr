@@ -1,4 +1,10 @@
-# Latest: Rewards pack-prize rendering dependency fix
+# Latest: owner Members management and credit/pack grants
+
+Replaced the Firebase-console-only Members placeholder with account browsing, exact UID/handle/phone/email search, wallet/activity details and promotional-credit/unopened-pack grants. Server owner checks, valid catalogs, target holds/closure checks, consistent wallets, bounded grants, reasons, atomic receipts, ledger entries and recipient audit protect mutations. Unknown results freeze the request through reload until the same grant is recovered. Sign-out clears displayed customer information. No purchased credit or deposit/promotion qualification is fabricated.
+
+Verified server grant/replay/opening/security/isolation cases and browser journeys at 320/390/1440px with committed-but-lost response recovery across reload. Existing owner promo, account recovery, live-mode and referral suites pass. Referral UI checks pass at 320/390/1440px. Tests use local fixtures and no customer data was changed. Deployment: run the account sync script to update ripprAccount and its Auth viewer/database permissions; frontend deploys through Vercel. See [ADMIN-MEMBERS.md](ADMIN-MEMBERS.md).
+
+# Previous: Rewards pack-prize rendering dependency fix
 
 Reproduced a Rewards-specific browser failure: rewards.js renders pack prizes through RipprCatalog.packImage, but rewards.html did not load catalog.js. Pack-containing wheel settings therefore threw during rendering and the generic account error mapper mislabeled the browser exception. Added the missing deferred catalog dependency before rewards.js. Strengthened the existing feedback fixture with pack prizes and wheel-art/error assertions.
 

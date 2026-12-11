@@ -1,0 +1,11 @@
+# Admin Members
+
+Open Admin → Members using the existing verified owner phone account. Browse initialized wallets (25 per page), select a row, or search an exact UID, handle, email or international phone number. Email/phone search uses Firebase Authentication; it does not create a wallet for an unused sign-in account. The member detail shows the wallet balance, payment/closure warning and recent activity.
+
+Grant $0.01–$1,000 promotional site credit or 1–10 unopened packs per request with a reason of 10–500 characters. Grants require an explicit recipient/mode confirmation. Credit uses the existing promotional bucket and credit ledger; it never marks a purchase or verified deposit, earns Spark Points, or qualifies referral spending. Pack grants use saved, enabled, configured card catalogs and appear in My items; they open once through the existing owned-pack flow. The Claw is excluded because it is an arcade play rather than an unopened card pack.
+
+All requests are owner-authorized on the server. Target payment holds, debt, active closure and inconsistent wallets block grants. Atomic operations retain the same ID through lost responses and reloads. Replayed IDs cannot change the target or reward. Each grant writes the owner's operation receipt, recipient activity and per-recipient audit entry with actor, reason, time and award. Browser code cannot bypass these checks.
+
+Deploy `ripprAccount` for the backend. For phone/email lookup its existing runtime service account needs `roles/firebaseauth.viewer`; database operations need `roles/datastore.user`. The existing `scripts/sync-account-services.sh` now applies both and includes the Members server tests. The frontend is deployed by Vercel from main. No production users, balances or packs are changed by development tests or deployment.
+
+Verification: `node --test tests/admin-members.test.mjs` and `CHROMIUM_PATH=/usr/bin/chromium node tests/browser/members-admin.cjs`. Browser tests use local real account-service fixtures at 320/390/1440px, including credit/pack grants, replay after a simulated committed-but-lost response and reload, activity history and sign-out cleanup. Referral service and pack UI checks also pass; no live referral was awarded during verification.
