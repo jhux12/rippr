@@ -1,4 +1,10 @@
-# Latest: branded text-message and social link previews
+# Latest: recoverable account initialization and server error references
+
+Runtime initialization now shares in-flight checks, caches success and allows retry after failure instead of retaining a rejected startup promise. Runtime outages never fall back into test mode. Startup and account request timeouts are 30 seconds; writes are never automatically replayed. Existing opening operation IDs remain intact when readiness fails. Unexpected server exceptions receive searchable acct- references and sanitized numeric error codes in Cloud Logging; expected account rejections remain unchanged. Customer messages distinguish startup, permissions, timeout and referenced server failures.
+
+Validated with account recovery, account service, live isolation and monitoring tests, build and site checks. Deploy ripprRuntime and ripprAccount after pulling this update; frontend deploys via Vercel. Original production cause remains unconfirmed without signed-in failure logs.
+
+# Previous: branded text-message and social link previews
 
 Added a 1200 × 630 JPEG using the site's Basic, Plus and Premium foil packs, Pip, navy background and cyan headline. The optimized image is approximately 148 KiB and lives at `assets/social/rippr-share-2026-12.jpg`.
 

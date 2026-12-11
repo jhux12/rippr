@@ -101,13 +101,17 @@
         return result;
       } catch(error) {
         // Keep unknown outcomes for retry. Definite rejections may use a new ID.
-        if(!['functions/unavailable','functions/internal','functions/deadline-exceeded','functions/unknown'].includes(error.code)){
+        if(!['functions/unavailable','functions/internal','functions/deadline-exceeded','functions/unknown','account/runtime-unavailable'].includes(error.code)){
           pendingOperations.delete(key);try{sessionStorage.removeItem(key)}catch{}
         }
         throw error;
       }
     },
     errorMessage(error) {
+      if(error?.code==='account/runtime-unavailable')return 'Site connection could not be verified. Please retry; no new account request was sent.';
+      if(error?.code==='functions/permission-denied')return 'Account access was denied. Sign out and sign in again. If it continues, contact support.';
+      if(error?.code==='functions/deadline-exceeded')return 'Account request timed out. Retry to safely check the same request.';
+      if(error?.details?.reference && /^acct-[a-f0-9-]{36}$/.test(error.details.reference))return 'Account service error. Retry the same request. Support reference: '+error.details.reference;
       if(error?.code==='functions/unauthenticated')return 'Log in to continue.';
       if(error?.code==='functions/resource-exhausted')return /not enough balance/i.test(error.message||'')?'Not enough balance. Top up to continue.':'Too many requests. Please wait a moment and try again.';
       if(['functions/failed-precondition','functions/invalid-argument','functions/already-exists'].includes(error?.code))return error.message;

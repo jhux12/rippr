@@ -1,3 +1,4 @@
+import {retryableReady} from './retryable-ready.js';
 import {defaultSpark,readSpark} from './spark-model.js';
 import { gradingFields, MAX_PACK_ITEMS } from './catalog-model.js';
 import { initializeApp } from 'firebase/app';
@@ -38,8 +39,17 @@ function userInfo(user) {
 }
 let functions;
 function callableFunctions(){if(!functions){functions=getFunctions(app,'us-central1');if(window.RIPPR_FUNCTIONS_EMULATOR_URL){const url=localEmulator(window.RIPPR_FUNCTIONS_EMULATOR_URL);connectFunctionsEmulator(functions,url.hostname,Number(url.port))}}return functions}
-const modeReady=Promise.resolve().then(async()=>{let value;try{value=(await httpsCallable(callableFunctions(),'ripprRuntime',{timeout:15000})({})).data}catch(error){if(!['functions/not-found','functions/internal','functions/unavailable'].includes(error.code))throw error;value={legacyRuntime:true,mode:'test',policyVersion:'sandbox-2026-11-13-v4'}}if(!['test','live'].includes(value?.mode))throw Error('Site mode could not be verified.');window.RIPPR_RUNTIME=value;document.documentElement.dataset.siteMode=value.mode;document.dispatchEvent(new CustomEvent('rippr:runtimechange',{detail:value}));return value});
-export const ready = Promise.all([auth.authStateReady(),modeReady]);
+const modeReady=retryableReady(async()=>{
+ let value;
+ try { value=(await httpsCallable(callableFunctions(),'ripprRuntime',{timeout:30000})({})).data; }
+ catch(error) { throw Object.assign(new Error('Site connection could not be verified. Please retry.'),{code:'account/runtime-unavailable',cause:error}); }
+ if(!['test','live'].includes(value?.mode))throw Object.assign(new Error('Site connection could not be verified. Please retry.'),{code:'account/runtime-unavailable'});
+ window.RIPPR_RUNTIME=value;
+ document.documentElement.dataset.siteMode=value.mode;
+ document.dispatchEvent(new CustomEvent('rippr:runtimechange',{detail:value}));
+ return value;
+});
+export const ready = retryableReady(()=>Promise.all([auth.authStateReady(),modeReady]));
 export const runtimeMode=()=>window.RIPPR_RUNTIME?.mode||'test';
 const runtimeEnvelope=()=>window.RIPPR_RUNTIME?.legacyRuntime?{}:{runtimeMode:runtimeMode()};
 export const accountCollection=()=>runtimeMode()==='live'?'liveAccounts':'testAccounts';

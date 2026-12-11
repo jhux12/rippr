@@ -1,3 +1,4 @@
+import {accountErrors} from './account-errors.js';
 import {recordEngagement,recordCustomerMilestones} from './conversion-service.js';
 import {createHash} from 'node:crypto';
 import {promotionDay} from './promotion-summary.js';
@@ -58,7 +59,7 @@ async function accountRequest(request) {
  const domain=accountService(db,{mode:'live',freeTopups:()=>false,liveStripeTopups:()=>liveTopups.value()&&allowed,livePurchasesEnabled:()=>livePurchases.value()&&allowed,emailOptions:emailConfig});
  const result=await guardedLifecycle(db,guardedAccount(db,domain))(uid,runtimeInput(request.data),request.auth?.token);return{...result,mode:'live'};
 }
-export const ripprAccount = onCall({region:'us-central1',maxInstances:10,timeoutSeconds:30},request=>withOpeningMonitoring(activeDb(),request.auth?.uid,request.data,()=>accountRequest(request)));
+export const ripprAccount = onCall({region:'us-central1',maxInstances:10,timeoutSeconds:30},request=>withOpeningMonitoring(activeDb(),request.auth?.uid,request.data,()=>accountErrors(()=>accountRequest(request))));
 
 const museumOperate = museumService(getFirestore());
 export const ripprMuseum = onCall({ region:'us-central1', maxInstances:10, timeoutSeconds:30 }, async request => {const mode=activeMode();assertRuntime(mode,request.data);const result=await (mode==='live'?museumService(activeDb())(request.auth?.uid,runtimeInput(request.data)):museumOperate(request.auth?.uid,runtimeInput(request.data)));return mode==='live'?{...result,mode:'live'}:result});
