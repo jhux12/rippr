@@ -1,4 +1,10 @@
-# Latest: owner Members management and credit/pack grants
+# Latest: account sync reuses existing Cloud Shell sign-in
+
+Removed the unconditional Firebase login and automatic gcloud login from the account sync script. A quiet credential check reuses the existing identity; Firebase CLI uses its saved session or Cloud Shell default credentials. Missing credentials stop the script once without opening another sign-in flow. Deployment targets, permissions, account grants, secrets and customer data are unchanged.
+
+Validation: shell syntax and a stubbed full script run with existing credentials, including a missing-credentials stop before installation/deployment.
+
+# Previous: owner Members management and credit/pack grants
 
 Replaced the Firebase-console-only Members placeholder with account browsing, exact UID/handle/phone/email search, wallet/activity details and promotional-credit/unopened-pack grants. Server owner checks, valid catalogs, target holds/closure checks, consistent wallets, bounded grants, reasons, atomic receipts, ledger entries and recipient audit protect mutations. Unknown results freeze the request through reload until the same grant is recovered. Sign-out clears displayed customer information. No purchased credit or deposit/promotion qualification is fabricated.
 

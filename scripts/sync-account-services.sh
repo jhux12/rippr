@@ -8,14 +8,16 @@ if ! command -v gcloud >/dev/null; then
   echo 'Run this script in Google Cloud Shell.' >&2
   exit 1
 fi
-if [ -z "$(gcloud auth list --filter=status:ACTIVE --format='value(account)')" ]; then
-  gcloud auth login
+# Reuse Cloud Shell's existing identity. Never start another interactive login.
+if ! gcloud auth print-access-token >/dev/null; then
+  echo 'Cloud Shell credentials are unavailable. Reopen your authorized Cloud Shell session and retry.' >&2
+  exit 1
 fi
 gcloud config set project "$project"
 node -e 'if(Number(process.versions.node.split(".")[0])<22)throw Error("Use Node 22 or newer before continuing.")'
 npm ci
 npm ci --prefix functions
-npx firebase login
+# Firebase CLI reuses its saved session or Cloud Shell default credentials.
 # Recover nonsecret account switches from the deployed account function. This
 # preserves live/test isolation and never replaces API keys or wallet records.
 node scripts/sync-account-environment.mjs
