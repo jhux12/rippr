@@ -1,4 +1,10 @@
-# Latest: account sync reuses existing Cloud Shell sign-in
+# Latest: reuse saved Firebase sessions when gcloud has no active account
+
+Account synchronization now accepts an active Google identity, an unambiguous saved Google account, or the saved Firebase CLI session. It no longer requires gcloud to have an active account if Firebase is already authenticated. A private temporary access-token file gives child gcloud commands the existing authorization and is removed on exit; refresh tokens are not copied or printed. No new interactive sign-in is started. Missing usable credentials still fail closed.
+
+Validation: active/inactive Google accounts, saved Firebase access, session refresh, ambiguous-account refusal and refresh-token rejection fixtures pass. Shell syntax and diff checks pass. No live credentials, API calls or customer records were used by these tests.
+
+# Previous: account sync reuses existing Cloud Shell sign-in
 
 Removed the unconditional Firebase login and automatic gcloud login from the account sync script. A quiet credential check reuses the existing identity; Firebase CLI uses its saved session or Cloud Shell default credentials. Missing credentials stop the script once without opening another sign-in flow. Deployment targets, permissions, account grants, secrets and customer data are unchanged.
 

@@ -8,22 +8,25 @@ if ! command -v gcloud >/dev/null; then
   echo 'Run this script in Google Cloud Shell.' >&2
   exit 1
 fi
-# Reuse Cloud Shell's existing identity. Never start another interactive login.
-if ! gcloud auth print-access-token >/dev/null; then
-  echo 'Cloud Shell credentials are unavailable. Reopen your authorized Cloud Shell session and retry.' >&2
-  exit 1
-fi
-gcloud config set project "$project"
 node -e 'if(Number(process.versions.node.split(".")[0])<22)throw Error("Use Node 22 or newer before continuing.")'
 npm ci
 npm ci --prefix functions
+# Use an existing gcloud account or the already-saved Firebase CLI session.
+# The short-lived access token stays in a private temp file, never in output,
+# command arguments, the repository or permanent gcloud credential storage.
+umask 077
+sync_token_file=$(mktemp)
+trap 'rm -f "$sync_token_file"' EXIT
+node scripts/cloud-session.mjs "$sync_token_file"
+export CLOUDSDK_AUTH_ACCESS_TOKEN_FILE="$sync_token_file"
+gcloud config set project "$project"
 # Firebase CLI reuses its saved session or Cloud Shell default credentials.
 # Recover nonsecret account switches from the deployed account function. This
 # preserves live/test isolation and never replaces API keys or wallet records.
 node scripts/sync-account-environment.mjs
 npm run build:functions
 npm run test:account-recovery
-node --test tests/account-sync.test.mjs tests/admin-members.test.mjs
+node --test tests/cloud-session.test.mjs tests/account-sync.test.mjs tests/admin-members.test.mjs
 npm run build
 npm run check:site
 # Only the existing account/museum runtime identities receive database access.
